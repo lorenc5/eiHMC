@@ -24,6 +24,7 @@ on any \code{eiCompare}-style object that stores \code{district_samples}, includ
 \examples{
 data(toy_rxc)
 fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 head(district_draws(fit, cand = "cand_a"))
 }

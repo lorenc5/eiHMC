@@ -43,10 +43,13 @@ Produces the rpvDF layout used by \code{eiExpand::rpv_plot()} and
 \examples{
 data(toy_rxc)
 fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
-rpv <- hmc_rpvDF(fit, contest = "Toy contest",
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
+rpv <- hmc_rpvDF(fit,
+  contest = "Toy contest",
   candidates = c(cand_a = "Candidate A", cand_b = "Candidate B"),
-  race_labels = c(minority = "Minority", white = "White"))
+  race_labels = c(minority = "Minority", white = "White")
+)
 rpv
 \donttest{
 if (requireNamespace("eiExpand", quietly = TRUE)) eiExpand::rpv_plot(rpv)

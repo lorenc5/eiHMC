@@ -18,6 +18,7 @@ A logical shortcut for \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}: \code{TRUE} if
 \examples{
 data(toy_rxc)
 fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 check_convergence(fit)
 }

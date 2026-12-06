@@ -30,7 +30,8 @@ ei_theme <- function() {
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' plot_estimates(fit)
 #' @export
 plot_estimates <- function(object, cand = NULL, race_labels = NULL, cand_labels = NULL,
@@ -75,7 +76,8 @@ plot_estimates <- function(object, cand = NULL, race_labels = NULL, cand_labels 
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' plot_precinct(fit, race = "minority", cand = "cand_a")
 #' @export
 plot_precinct <- function(object, race, cand, bounds = TRUE, title = NULL) {
@@ -116,7 +118,8 @@ plot_precinct <- function(object, race, cand, bounds = TRUE, title = NULL) {
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' plot_gap(fit)
 #' @export
 plot_gap <- function(object, cand = NULL, group = NULL, reference = NULL) {
@@ -151,7 +154,8 @@ plot_gap <- function(object, cand = NULL, group = NULL, reference = NULL) {
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' plot_trace(fit, cand = "cand_a")
 #' @export
 plot_trace <- function(object, cand = NULL, race = NULL) {
@@ -175,7 +179,8 @@ plot_trace <- function(object, cand = NULL, race = NULL) {
     ggplot2::facet_wrap(~parameter, scales = "free_y") +
     ggplot2::scale_colour_manual(values = .ei_palette) +
     ggplot2::labs(x = "Post-warmup iteration", y = "District support", colour = "Chain", title = "Trace plots") +
-    ei_theme() + ggplot2::theme(panel.grid.major.y = ggplot2::element_line(colour = "grey92"))
+    ei_theme() +
+    ggplot2::theme(panel.grid.major.y = ggplot2::element_line(colour = "grey92"))
 }
 
 #' @noRd
@@ -184,14 +189,16 @@ ei_bounds_from_inputs <- function(object) {
   cc <- object$inputs$cand_cols
   Y <- object$inputs$y[, cc, drop = FALSE]
   tot <- rowSums(N)
-  do.call(rbind, lapply(seq_len(ncol(N)), function(k) do.call(rbind, lapply(seq_along(cc), function(c) {
-    nk <- N[, k]
-    data.frame(
-      precinct = object$inputs$precinct_id, race = object$inputs$race_cols[k], cand = cc[c],
-      lower = ifelse(nk > 0, pmax(0, (Y[, c] - (tot - nk)) / nk), NA),
-      upper = ifelse(nk > 0, pmin(1, Y[, c] / nk), NA), stringsAsFactors = FALSE
-    )
-  }))))
+  do.call(rbind, lapply(seq_len(ncol(N)), function(k) {
+    do.call(rbind, lapply(seq_along(cc), function(c) {
+      nk <- N[, k]
+      data.frame(
+        precinct = object$inputs$precinct_id, race = object$inputs$race_cols[k], cand = cc[c],
+        lower = ifelse(nk > 0, pmax(0, (Y[, c] - (tot - nk)) / nk), NA),
+        upper = ifelse(nk > 0, pmin(1, Y[, c] / nk), NA), stringsAsFactors = FALSE
+      )
+    }))
+  }))
 }
 
 #' @rdname plot_estimates

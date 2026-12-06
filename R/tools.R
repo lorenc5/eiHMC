@@ -74,7 +74,8 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' \donttest{
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' ps <- prior_sensitivity(fit, toy_rxc$data, samples = 300, burnin = 300, n_chains = 2)
 #' attr(ps, "range")
 #' }
@@ -122,7 +123,9 @@ prior_sensitivity <- function(object, data,
 ei_homogeneous <- function(data, cand_cols, race_cols, totals_col, threshold = 0.8) {
   rows <- lapply(race_cols, function(r) {
     h <- data[data[[r]] >= threshold, , drop = FALSE]
-    if (!nrow(h)) return(NULL)
+    if (!nrow(h)) {
+      return(NULL)
+    }
     tot <- h[[totals_col]]
     sh <- vapply(cand_cols, function(cc) sum(h[[cc]] * tot) / sum(tot), numeric(1))
     data.frame(race = r, n_precincts = nrow(h), voters = sum(tot), t(sh), check.names = FALSE)
@@ -186,8 +189,10 @@ sim_rxc <- function(n_precincts = 25,
   }
   Nk <- t(vapply(seq_len(n_precincts), function(j) stats::rmultinom(1, tot[j], sh[j, ])[, 1], numeric(K)))
   V <- array(0, c(n_precincts, K, C))
-  for (j in seq_len(n_precincts)) for (k in seq_len(K)) {
-    V[j, k, ] <- stats::rmultinom(1, Nk[j, k], rdir(kappa * truth[k, ]))[, 1]
+  for (j in seq_len(n_precincts)) {
+    for (k in seq_len(K)) {
+      V[j, k, ] <- stats::rmultinom(1, Nk[j, k], rdir(kappa * truth[k, ]))[, 1]
+    }
   }
   y <- apply(V, c(1, 3), sum)
   emp <- t(vapply(seq_len(K), function(k) colSums(V[, k, , drop = FALSE][, 1, ]) / max(sum(Nk[, k]), 1), numeric(C)))

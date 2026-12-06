@@ -18,8 +18,10 @@
 #'   group giving the candidate the most support), `Voter_Race`, `Estimate`,
 #'   `Lower_Bound`, `Upper_Bound`.
 #' @examples
-#' est <- data.frame(cand = c("a", "a", "b", "b"), race = c("min", "wht", "min", "wht"),
-#'   mean = c(.8, .2, .2, .8), ci_lower = c(.7, .15, .1, .75), ci_upper = c(.9, .25, .3, .85))
+#' est <- data.frame(
+#'   cand = c("a", "a", "b", "b"), race = c("min", "wht", "min", "wht"),
+#'   mean = c(.8, .2, .2, .8), ci_lower = c(.7, .15, .1, .75), ci_upper = c(.9, .25, .3, .85)
+#' )
 #' rpvDF_build(est, model = "RxC-HMC", contest = "Example")
 #' @export
 rpvDF_build <- function(est, model = "RxC-HMC", contest = "", candidates = NULL, race_labels = NULL,
@@ -61,10 +63,13 @@ rpvDF_build <- function(est, model = "RxC-HMC", contest = "", candidates = NULL,
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
-#' rpv <- hmc_rpvDF(fit, contest = "Toy contest",
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
+#' rpv <- hmc_rpvDF(fit,
+#'   contest = "Toy contest",
 #'   candidates = c(cand_a = "Candidate A", cand_b = "Candidate B"),
-#'   race_labels = c(minority = "Minority", white = "White"))
+#'   race_labels = c(minority = "Minority", white = "White")
+#' )
 #' rpv
 #' \donttest{
 #' if (requireNamespace("eiExpand", quietly = TRUE)) eiExpand::rpv_plot(rpv)
@@ -100,9 +105,11 @@ hmc_rpvDF <- function(fit, contest = "", candidates = NULL, race_labels = NULL, 
 #' @examples
 #' data(toy_rxc)
 #' f1 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' f2 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' ei_compare_table(list(`RxC-HMC` = f1, `Fast` = f2))
 #' @export
 ei_compare_table <- function(fits, digits = 1) {

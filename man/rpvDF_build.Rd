@@ -44,7 +44,9 @@ with estimates and bounds in percent. Exported so other packages (for example
 \code{eiNominate}) can produce identical tables.
 }
 \examples{
-est <- data.frame(cand = c("a", "a", "b", "b"), race = c("min", "wht", "min", "wht"),
-  mean = c(.8, .2, .2, .8), ci_lower = c(.7, .15, .1, .75), ci_upper = c(.9, .25, .3, .85))
+est <- data.frame(
+  cand = c("a", "a", "b", "b"), race = c("min", "wht", "min", "wht"),
+  mean = c(.8, .2, .2, .8), ci_lower = c(.7, .15, .1, .75), ci_upper = c(.9, .25, .3, .85)
+)
 rpvDF_build(est, model = "RxC-HMC", contest = "Example")
 }

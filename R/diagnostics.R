@@ -15,7 +15,8 @@
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' stan_diagnostics(fit$stat_objects)
 #' @export
 stan_diagnostics <- function(fit, pars = "beta", secs = NA_real_) {
@@ -56,7 +57,8 @@ stan_diagnostics <- function(fit, pars = "beta", secs = NA_real_) {
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' ei_hmc_diag(fit)
 #' @export
 ei_hmc_diag <- function(object, rhat_max = 1.01, ess_per_chain = 100, ebfmi_min = 0.3) {
@@ -119,7 +121,8 @@ print.ei_hmc_diag <- function(x, digits = 3, ...) {
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' check_convergence(fit)
 #' @export
 check_convergence <- function(object, rhat_max = 1.01, ess_per_chain = 100) {

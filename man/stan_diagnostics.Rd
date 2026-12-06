@@ -28,6 +28,7 @@ example \code{eiNominate}) can report diagnostics in the same format.
 \examples{
 data(toy_rxc)
 fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 stan_diagnostics(fit$stat_objects)
 }

@@ -138,7 +138,8 @@ contextual effects.
 \examples{
 data(toy_rxc)
 fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 fit
 toy_rxc$truth
 
@@ -147,7 +148,9 @@ toy_rxc$truth
 data(ramapo2017)
 seat2 <- subset(ramapo2017, seat == 2)
 fit_er <- ei_hmc(seat2, c("goodwin", "grossman"),
-  c("black", "latino", "other", "white"), "total", seed = 2017)
+  c("black", "latino", "other", "white"), "total",
+  seed = 2017
+)
 fit_er
 ei_hmc_diag(fit_er)
 rpv_gap(fit_er, group = "black", reference = "white")

@@ -50,6 +50,14 @@ inference for ecological inference: the R x C case. \emph{Statistica Neerlandica
 Carpenter, B., et al. (2017). Stan: a probabilistic programming language.
 \emph{Journal of Statistical Software} 76(1).
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/lorenc5/eiHMC}
+  \item Report bugs at \url{https://github.com/lorenc5/eiHMC/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Loren Collingwood \email{lcollingwood@unm.edu}
 

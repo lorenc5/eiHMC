@@ -1,0 +1,32 @@
+# Fails if any R code is not formatted with styler (tidyverse style). Fix locally with styler::style_pkg().
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+name: style
+
+permissions: read-all
+
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Install styler
+        run: install.packages(c("styler", "roxygen2", "knitr", "rmarkdown"))
+        shell: Rscript {0}
+      - name: Check style
+        run: |
+          out <- styler::style_pkg(dry = "on", exclude_files = c("R/stanmodels.R", "R/RcppExports.R"))
+          bad <- out$file[is.na(out$changed) | out$changed]
+          if (length(bad)) {
+            message("Files that need styling:\n", paste(bad, collapse = "\n"))
+            quit(status = 1)
+          }
+          message("All files are styled.")
+        shell: Rscript {0}

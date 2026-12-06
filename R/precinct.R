@@ -17,7 +17,8 @@
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' head(precinct_estimates(fit, cand = "cand_a"))
 #' @export
 precinct_estimates <- function(object, ci_size = NULL, race = NULL, cand = NULL, wide = FALSE) {
@@ -67,7 +68,8 @@ precinct_estimates <- function(object, ci_size = NULL, race = NULL, cand = NULL,
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' head(district_draws(fit, cand = "cand_a"))
 #' @export
 district_draws <- function(object, cand = NULL, race = NULL) {
@@ -105,14 +107,16 @@ ei_bounds <- function(data, cand_cols, race_cols, totals_col) {
   Y <- inp$y[, cand_cols, drop = FALSE]
   tot <- rowSums(N)
   rows <- list()
-  for (k in seq_along(race_cols)) for (c in seq_along(cand_cols)) {
-    nk <- N[, k]
-    lowc <- ifelse(nk > 0, pmax(0, (Y[, c] - (tot - nk)) / nk), NA)
-    upc <- ifelse(nk > 0, pmin(1, Y[, c] / nk), NA)
-    rows[[length(rows) + 1]] <- data.frame(
-      precinct = inp$precinct_id, race = race_cols[k], cand = cand_cols[c],
-      lower = lowc, upper = upc, width = upc - lowc, group_voters = nk, stringsAsFactors = FALSE
-    )
+  for (k in seq_along(race_cols)) {
+    for (c in seq_along(cand_cols)) {
+      nk <- N[, k]
+      lowc <- ifelse(nk > 0, pmax(0, (Y[, c] - (tot - nk)) / nk), NA)
+      upc <- ifelse(nk > 0, pmin(1, Y[, c] / nk), NA)
+      rows[[length(rows) + 1]] <- data.frame(
+        precinct = inp$precinct_id, race = race_cols[k], cand = cand_cols[c],
+        lower = lowc, upper = upc, width = upc - lowc, group_voters = nk, stringsAsFactors = FALSE
+      )
+    }
   }
   pr <- do.call(rbind, rows)
   dist <- do.call(rbind, lapply(split(pr, list(pr$race, pr$cand), drop = TRUE), function(d) {

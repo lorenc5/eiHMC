@@ -1,5 +1,10 @@
 # eiHMC
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/lorenc5/eiHMC/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/lorenc5/eiHMC/actions/workflows/R-CMD-check.yaml)
+[![style](https://github.com/lorenc5/eiHMC/actions/workflows/style.yaml/badge.svg)](https://github.com/lorenc5/eiHMC/actions/workflows/style.yaml)
+<!-- badges: end -->
+
 **Precinct-level Bayesian R x C ecological inference with Hamiltonian Monte Carlo**
 
 Author: Loren Collingwood

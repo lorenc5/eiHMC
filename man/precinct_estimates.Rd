@@ -37,6 +37,7 @@ Extracts each precinct's estimated support for each candidate by each group from
 \examples{
 data(toy_rxc)
 fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 head(precinct_estimates(fit, cand = "cand_a"))
 }

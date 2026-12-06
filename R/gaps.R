@@ -24,7 +24,8 @@
 #' @examples
 #' data(toy_rxc)
 #' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1
+#' )
 #' rpv_gap(fit)
 #' @export
 rpv_gap <- function(object, group = NULL, reference = NULL, cand = NULL, ci_size = 0.95) {

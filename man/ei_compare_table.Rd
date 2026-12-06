@@ -24,8 +24,10 @@ percent with credible intervals where available.
 \examples{
 data(toy_rxc)
 f1 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 f2 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 1)
+  model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 1
+)
 ei_compare_table(list(`RxC-HMC` = f1, `Fast` = f2))
 }
