@@ -4,7 +4,7 @@
 \alias{ei_bounds}
 \title{Deterministic (Duncan-Davis) bounds}
 \usage{
-ei_bounds(data, cand_cols, race_cols, totals_col)
+ei_bounds(data, cand_cols, race_cols, totals_col, rescale = FALSE)
 }
 \arguments{
 \item{data}{A data.frame of precinct-level data.}
@@ -16,6 +16,9 @@ summing to one within each precinct). Put the reference group (usually white
 voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 
 \item{totals_col}{Name of the column with total voters (or ballots) per precinct.}
+
+\item{rescale}{Logical. If \code{TRUE}, group shares that do not sum to 1 in some
+precinct are rescaled (with a warning) instead of stopping. See \code{\link[=check_ei_data]{check_ei_data()}}.}
 }
 \value{
 A list with \code{precinct} (data.frame of \code{precinct}, \code{race}, \code{cand},

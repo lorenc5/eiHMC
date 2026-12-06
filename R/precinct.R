@@ -100,8 +100,8 @@ district_draws <- function(object, cand = NULL, race = NULL) {
 #' b <- ei_bounds(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total")
 #' b$district
 #' @export
-ei_bounds <- function(data, cand_cols, race_cols, totals_col) {
-  check_hmc_args(data, cand_cols, race_cols, totals_col)
+ei_bounds <- function(data, cand_cols, race_cols, totals_col, rescale = FALSE) {
+  check_hmc_args(data, cand_cols, race_cols, totals_col, rescale = rescale)
   inp <- prepare_counts(data, cand_cols, race_cols, totals_col)
   N <- inp$N
   Y <- inp$y[, cand_cols, drop = FALSE]

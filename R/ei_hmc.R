@@ -8,6 +8,11 @@
 #'
 #' Inputs follow [eiCompare::ei_rxc()]: candidate and race columns are proportions
 #' within each precinct, and `totals_col` holds the number of voters (or ballots).
+#' The data are screened first with [check_ei_data()]: negative values, missing
+#' values, counts given in place of proportions, and group shares that do not sum to
+#' 1 stop the fit with directions (use `rescale = TRUE` to rescale group shares and
+#' fit anyway); candidate shares that sum to less than 1 produce a warning and the
+#' remainder is modeled as `other_choice`.
 #' If the candidate shares sum to less than one in some precincts (other candidates,
 #' write-ins, undervotes), the remainder is modeled as an extra choice,
 #' `other_choice`, which is reported separately (see `report_other`).
@@ -51,6 +56,8 @@
 #'   Set to `FALSE` to save memory with many precincts.
 #' @param report_other Logical. Include the residual `other_choice` in the
 #'   estimates when it is modeled (default `FALSE`).
+#' @param rescale Logical. If `TRUE`, group shares that do not sum to 1 in some
+#'   precinct are rescaled (with a warning) instead of stopping. See [check_ei_data()].
 #' @param eiCompare_class Logical. If `TRUE` (default) the result has class
 #'   `c("eiHMC", "eiCompare")`; otherwise class `"eiHMC"` only.
 #' @param ret_mcmc Logical. Keep the `stanfit` object in `stat_objects` (default
@@ -120,6 +127,7 @@ ei_hmc <- function(data,
                    max_treedepth = 10,
                    precinct = TRUE,
                    report_other = FALSE,
+                   rescale = FALSE,
                    eiCompare_class = TRUE,
                    ret_mcmc = TRUE,
                    verbose = FALSE,
@@ -127,7 +135,7 @@ ei_hmc <- function(data,
                    n_cores = NULL,
                    ...) {
   model <- match.arg(model)
-  check_hmc_args(data, cand_cols, race_cols, totals_col, ci_size)
+  check_hmc_args(data, cand_cols, race_cols, totals_col, ci_size, rescale = rescale)
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1)
   cores <- if (par_compute) {
     if (is.null(n_cores)) default_cores(n_chains) else n_cores
@@ -210,31 +218,8 @@ default_cores <- function(n_chains) {
 }
 
 #' @noRd
-check_hmc_args <- function(data, cand_cols, race_cols, totals_col, ci_size = 0.95) {
-  if (!is.data.frame(data)) stop("`data` must be a data.frame.", call. = FALSE)
-  miss <- setdiff(c(cand_cols, race_cols, totals_col), names(data))
-  if (length(miss)) stop("Columns not found in `data`: ", paste(miss, collapse = ", "), call. = FALSE)
-  if (length(race_cols) < 2) stop("`race_cols` needs at least two groups.", call. = FALSE)
-  if (length(cand_cols) < 1) stop("`cand_cols` needs at least one candidate.", call. = FALSE)
-  vals <- as.matrix(data[, c(cand_cols, race_cols), drop = FALSE])
-  if (anyNA(vals) || anyNA(data[[totals_col]])) stop("Missing values in candidate, race or totals columns.", call. = FALSE)
-  if (any(vals < -1e-8) || any(vals > 1 + 1e-8)) {
-    stop("Candidate and race columns must be proportions between 0 and 1 (see stdize_shares()).", call. = FALSE)
-  }
-  rs <- rowSums(data[, race_cols, drop = FALSE])
-  if (any(abs(rs - 1) > 0.02)) {
-    warning("`race_cols` do not sum to 1 in some precincts (max deviation ", round(max(abs(rs - 1)), 3),
-      "). Shares are rescaled; consider adding an 'other' column.",
-      call. = FALSE
-    )
-  }
-  if (any(rowSums(data[, cand_cols, drop = FALSE]) > 1.02)) {
-    stop("Candidate shares sum to more than 1 in some precincts. ei_hmc() models single-vote contests; ",
-      "for vote-for-N contests fit one model per candidate (candidate vs. not).",
-      call. = FALSE
-    )
-  }
-  if (any(data[[totals_col]] < 0)) stop("`totals_col` has negative values.", call. = FALSE)
+check_hmc_args <- function(data, cand_cols, race_cols, totals_col, ci_size = 0.95, rescale = FALSE) {
+  check_ei_data(data, cand_cols, race_cols, totals_col, rescale = rescale)
   if (!is.numeric(ci_size) || ci_size <= 0 || ci_size >= 1) stop("`ci_size` must be in (0, 1).", call. = FALSE)
   invisible(TRUE)
 }

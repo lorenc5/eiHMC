@@ -89,3 +89,43 @@ test_that("simulator returns consistent data", {
   s3 <- sim_rxc(10, truth = rbind(b = c(x = .6, y = .3, z = .1), l = c(.5, .3, .2), w = c(.2, .6, .2)), seed = 2)
   expect_equal(dim(s3$truth), c(3, 3))
 })
+
+test_that("check_ei_data stops on negative, missing and count values", {
+  bad <- d
+  bad$minority[3] <- -0.02
+  expect_error(check_ei_data(bad, cc, rc, "total"), "Negative values")
+  expect_error(check_ei_data(bad, cc, rc, "total"), "CVAP")
+  expect_error(ei_hmc(bad, cc, rc, "total"), "Negative values")
+  bad2 <- d
+  bad2$total[2] <- -5
+  expect_error(check_ei_data(bad2, cc, rc, "total"), "`total`")
+  bad3 <- d
+  bad3$cand_a[1] <- NA
+  expect_error(check_ei_data(bad3, cc, rc, "total"), "Missing values")
+  bad4 <- d
+  bad4$white <- bad4$white * 500
+  expect_error(check_ei_data(bad4, cc, rc, "total"), "stdize_shares")
+  bad5 <- d
+  bad5$cand_a <- bad5$cand_a + 0.3
+  expect_error(check_ei_data(bad5, cc, rc, "total"), "vote-for-N")
+  expect_silent(check_ei_data(bad5, cc, rc, "total", single_vote = FALSE))
+})
+
+test_that("group shares off stop (or rescale on request); candidate shortfalls warn", {
+  expect_silent(check_ei_data(d, cc, rc, "total"))
+  r1 <- d
+  r1$minority <- r1$minority * 0.9
+  expect_error(check_ei_data(r1, cc, rc, "total"), "do not sum to 1")
+  expect_error(check_ei_data(r1, cc, rc, "total"), "rescale = TRUE")
+  expect_error(ei_hmc(r1, cc, rc, "total"), "do not sum to 1")
+  expect_warning(check_ei_data(r1, cc, rc, "total", rescale = TRUE), "Rescaled")
+  c1 <- d
+  c1$cand_a <- c1$cand_a * 0.9
+  expect_warning(check_ei_data(c1, cc, rc, "total"), "other_choice")
+  z <- d
+  z$total[1] <- 0
+  expect_warning(check_ei_data(z, cc, rc, "total"), "zero voters")
+  rep <- suppressWarnings(check_ei_data(r1, cc, rc, "total", rescale = TRUE))
+  expect_false(rep$ok)
+  expect_length(rep$warnings, 1)
+})

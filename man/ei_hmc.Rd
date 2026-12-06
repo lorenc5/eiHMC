@@ -23,6 +23,7 @@ ei_hmc(
   max_treedepth = 10,
   precinct = TRUE,
   report_other = FALSE,
+  rescale = FALSE,
   eiCompare_class = TRUE,
   ret_mcmc = TRUE,
   verbose = FALSE,
@@ -75,6 +76,9 @@ Set to \code{FALSE} to save memory with many precincts.}
 \item{report_other}{Logical. Include the residual \code{other_choice} in the
 estimates when it is modeled (default \code{FALSE}).}
 
+\item{rescale}{Logical. If \code{TRUE}, group shares that do not sum to 1 in some
+precinct are rescaled (with a warning) instead of stopping. See \code{\link[=check_ei_data]{check_ei_data()}}.}
+
 \item{eiCompare_class}{Logical. If \code{TRUE} (default) the result has class
 \code{c("eiHMC", "eiCompare")}; otherwise class \code{"eiHMC"} only.}
 
@@ -118,6 +122,11 @@ sampled by Hamiltonian Monte Carlo in Stan.
 \details{
 Inputs follow \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}: candidate and race columns are proportions
 within each precinct, and \code{totals_col} holds the number of voters (or ballots).
+The data are screened first with \code{\link[=check_ei_data]{check_ei_data()}}: negative values, missing
+values, counts given in place of proportions, and group shares that do not sum to
+1 stop the fit with directions (use \code{rescale = TRUE} to rescale group shares and
+fit anyway); candidate shares that sum to less than 1 produce a warning and the
+remainder is modeled as \code{other_choice}.
 If the candidate shares sum to less than one in some precincts (other candidates,
 write-ins, undervotes), the remainder is modeled as an extra choice,
 \code{other_choice}, which is reported separately (see \code{report_other}).

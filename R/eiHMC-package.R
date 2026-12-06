@@ -23,6 +23,8 @@
 #' * [precinct_estimates()]: tidy precinct-by-group-by-candidate estimates.
 #' * [rpv_gap()]: posterior of between-group differences (polarization test).
 #' * [ei_bounds()]: deterministic (Duncan-Davis) bounds by precinct and district.
+#' * [check_ei_data()]: screens precinct data (negative or missing values, counts in
+#'   place of proportions, shares that do not sum to 1).
 #' * [prior_sensitivity()], [lump_candidates()], [sim_rxc()].
 #' * Plots: [plot_estimates()], [plot_precinct()], [plot_gap()], [plot_trace()].
 #' * Interoperability: [hmc_rpvDF()] / [rpvDF_build()] (for `eiExpand::rpv_plot()`

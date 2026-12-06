@@ -33,6 +33,32 @@ uncertainty, and precinct-level estimates by group. It differs from
 library(eiHMC)
 ```
 
+## Checking your data
+
+`ei_hmc()` screens the data with `check_ei_data()` before fitting.
+
+* **Stops with directions:** negative values (common with CVAP and other ACS-based
+  estimates), missing values, counts given in place of proportions, and group shares
+  that do not sum to 1 (often a missing group or a merge error). To fit anyway by
+  rescaling each precinct's group shares, set `rescale = TRUE`.
+* **Warns and fits:** candidate shares that sum to less than 1 (write-ins,
+  undervotes, or a candidate left out); the remainder is modeled as `other_choice`.
+
+You can run the check on its own:
+
+```{r}
+data(toy_rxc)
+check_ei_data(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total")
+
+bad <- toy_rxc$data
+bad$minority[3] <- -0.02 # e.g., a CVAP estimate below zero
+try(check_ei_data(bad, c("cand_a", "cand_b"), c("minority", "white"), "total"))
+
+off <- toy_rxc$data
+off$minority <- off$minority * 0.9 # e.g., an 'other' group left out
+try(check_ei_data(off, c("cand_a", "cand_b"), c("minority", "white"), "total"))
+```
+
 ## A small, hard case: East Ramapo, 2017
 
 East Ramapo has only 10 polling places, and Black and Latino voters live in the same

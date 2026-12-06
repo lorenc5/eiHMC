@@ -64,7 +64,7 @@ hmc_rpvDF(fit, contest = "Seat 2")   # for eiExpand::rpv_plot()
 | Polarization | `rpv_gap()`, `plot_gap()` |
 | Model-free checks | `ei_bounds()`, `ei_homogeneous()` |
 | Robustness | `prior_sensitivity()`, `lump_candidates()` |
-| Data | `stdize_shares()`, `sim_rxc()`, `ramapo2017`, `toy_rxc` |
+| Data | `check_ei_data()` (stops on negative or missing values and group shares not summing to 1; warns on candidate shortfalls), `stdize_shares()`, `sim_rxc()`, `ramapo2017`, `toy_rxc` |
 | Plots | `plot_estimates()`, `plot_precinct()`, `plot_gap()`, `plot_trace()`, `plot()` |
 | eiCompare / eiExpand | `hmc_rpvDF()`, `rpvDF_build()`, `ei_compare_table()` |
 

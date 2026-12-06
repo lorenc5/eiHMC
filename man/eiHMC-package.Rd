@@ -31,6 +31,8 @@ divergences, tree depth, E-BFMI) with plain-language advice.
 \item \code{\link[=precinct_estimates]{precinct_estimates()}}: tidy precinct-by-group-by-candidate estimates.
 \item \code{\link[=rpv_gap]{rpv_gap()}}: posterior of between-group differences (polarization test).
 \item \code{\link[=ei_bounds]{ei_bounds()}}: deterministic (Duncan-Davis) bounds by precinct and district.
+\item \code{\link[=check_ei_data]{check_ei_data()}}: screens precinct data (negative or missing values, counts in
+place of proportions, shares that do not sum to 1).
 \item \code{\link[=prior_sensitivity]{prior_sensitivity()}}, \code{\link[=lump_candidates]{lump_candidates()}}, \code{\link[=sim_rxc]{sim_rxc()}}.
 \item Plots: \code{\link[=plot_estimates]{plot_estimates()}}, \code{\link[=plot_precinct]{plot_precinct()}}, \code{\link[=plot_gap]{plot_gap()}}, \code{\link[=plot_trace]{plot_trace()}}.
 \item Interoperability: \code{\link[=hmc_rpvDF]{hmc_rpvDF()}} / \code{\link[=rpvDF_build]{rpvDF_build()}} (for \code{eiExpand::rpv_plot()}
