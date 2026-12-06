@@ -57,7 +57,8 @@
 #'   `TRUE`; needed for [plot_trace()] and full diagnostics).
 #' @param verbose Logical. Print progress messages.
 #' @param par_compute Logical. Run chains in parallel (default `TRUE`).
-#' @param n_cores Cores for parallel chains (default `min(n_chains, detectCores() - 1)`).
+#' @param n_cores Cores for parallel chains (default `min(n_chains, detectCores() - 1)`,
+#'   and at most 2 during `R CMD check`).
 #' @param ... Further arguments passed to [rstan::sampling()].
 #'
 #' @return An object of class `c("eiHMC", "eiCompare")`: a list with
@@ -129,7 +130,7 @@ ei_hmc <- function(data,
   check_hmc_args(data, cand_cols, race_cols, totals_col, ci_size)
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1)
   cores <- if (par_compute) {
-    if (is.null(n_cores)) max(1, min(n_chains, parallel::detectCores() - 1)) else n_cores
+    if (is.null(n_cores)) default_cores(n_chains) else n_cores
   } else {
     1
   }
@@ -193,6 +194,19 @@ ei_hmc <- function(data,
     )
   }
   out
+}
+
+#' Number of cores for parallel chains
+#'
+#' At most `n_chains` and one fewer than the machine's cores; capped at 2 when
+#' `_R_CHECK_LIMIT_CORES_` is set (as under `R CMD check --as-cran`).
+#' @noRd
+default_cores <- function(n_chains) {
+  dc <- parallel::detectCores()
+  avail <- if (is.na(dc)) 1L else max(1L, dc - 1L)
+  lim <- Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
+  if (nzchar(lim) && !identical(tolower(lim), "false")) avail <- min(avail, 2L)
+  max(1L, min(as.integer(n_chains), avail))
 }
 
 #' @noRd

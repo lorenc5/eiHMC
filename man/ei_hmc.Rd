@@ -85,7 +85,8 @@ estimates when it is modeled (default \code{FALSE}).}
 
 \item{par_compute}{Logical. Run chains in parallel (default \code{TRUE}).}
 
-\item{n_cores}{Cores for parallel chains (default \code{min(n_chains, detectCores() - 1)}).}
+\item{n_cores}{Cores for parallel chains (default \code{min(n_chains, detectCores() - 1)},
+and at most 2 during \verb{R CMD check}).}
 
 \item{...}{Further arguments passed to \code{\link[rstan:stanmodel-method-sampling]{rstan::sampling()}}.}
 }

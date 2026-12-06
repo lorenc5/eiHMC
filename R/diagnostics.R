@@ -116,7 +116,9 @@ print.ei_hmc_diag <- function(x, digits = 3, ...) {
 #' Check convergence of an ei_hmc() fit
 #'
 #' A logical shortcut for [ei_hmc_diag()]: `TRUE` if every convergence check passes.
-#' @inheritParams ei_hmc_diag
+#' @param object An object returned by [ei_hmc()].
+#' @param rhat_max Maximum acceptable R-hat (default 1.01).
+#' @param ess_per_chain Minimum bulk and tail effective sample size per chain (default 100).
 #' @return `TRUE` or `FALSE` (with the failing checks as an attribute).
 #' @examples
 #' data(toy_rxc)

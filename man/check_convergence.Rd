@@ -8,6 +8,10 @@ check_convergence(object, rhat_max = 1.01, ess_per_chain = 100)
 }
 \arguments{
 \item{object}{An object returned by \code{\link[=ei_hmc]{ei_hmc()}}.}
+
+\item{rhat_max}{Maximum acceptable R-hat (default 1.01).}
+
+\item{ess_per_chain}{Minimum bulk and tail effective sample size per chain (default 100).}
 }
 \value{
 \code{TRUE} or \code{FALSE} (with the failing checks as an attribute).
