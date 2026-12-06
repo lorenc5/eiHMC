@@ -103,24 +103,93 @@ ei_bounds(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"
 ei_homogeneous(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total", threshold = 0.5)
 ```
 
-## Working with eiCompare and eiExpand
+## Plotting with eiExpand
 
-`hmc_rpvDF()` returns the rpvDF layout used by `eiExpand::rpv_plot()` and
-`eiCompare::rpv_coef_plot()`. To compare methods, fit them on the same data and pass
-a named list:
+`hmc_rpvDF()` converts a fit into the racially polarized voting data frame
+("rpvDF") used by `eiExpand::rpv_plot()` and `eiCompare::rpv_coef_plot()`:
+estimates and interval bounds in percent, with display names for candidates and
+groups, and the group that gives each candidate the most support.
+
+```{r}
+labs_cand <- c(goodwin = "Goodwin", grossman = "Grossman")
+labs_race <- c(black = "Black", latino = "Latino", other = "Other", white = "White")
+rpv <- hmc_rpvDF(fit,
+  contest = "School Board Seat 2", year = 2017,
+  jurisdiction = "East Ramapo CSD", election_type = "General",
+  candidates = labs_cand, race_labels = labs_race
+)
+rpv[, c("Candidate", "Voter_Race", "Estimate", "Lower_Bound", "Upper_Bound")]
+```
+
+```{r, eval = requireNamespace("eiExpand", quietly = TRUE), fig.width = 11, fig.height = 5, out.width = "100%"}
+eiExpand::rpv_plot(rpv[rpv$Voter_Race %in% c("Black", "White"), ], includeErrorBand = TRUE)
+```
+
+Several contests can be fit and stacked with `rbind()`. Here all three 2017 seats,
+showing Black and white voters:
+
+```{r}
+seats <- list(
+  `Seat 1` = c("manigo", "berkowitz"),
+  `Seat 2` = c("goodwin", "grossman"),
+  `Seat 3` = c("dosreis", "freilich")
+)
+rpv_all <- do.call(rbind, lapply(seq_along(seats), function(s) {
+  cn <- seats[[s]]
+  f <- ei_hmc(subset(ramapo2017, seat == s), cn, c("black", "latino", "other", "white"), "total",
+    n_chains = 2, seed = s
+  )
+  hmc_rpvDF(f,
+    contest = names(seats)[s], year = 2017, race_labels = labs_race,
+    candidates = stats::setNames(tools::toTitleCase(cn), cn),
+    party = stats::setNames(c("Black-preferred", "White-preferred"), cn)
+  )
+}))
+rpv_bw <- rpv_all[rpv_all$Voter_Race %in% c("Black", "White"), ]
+```
+
+```{r, eval = requireNamespace("eiExpand", quietly = TRUE), fig.width = 11, fig.height = 6, out.width = "100%"}
+eiExpand::rpv_plot(rpv_bw, includeErrorBand = TRUE)
+```
+
+`eiCompare::rpv_coef_plot()` expects one candidate per contest, identified through
+the `Party` column (set with `party =` above):
+
+```{r, eval = requireNamespace("eiCompare", quietly = TRUE), fig.width = 11, fig.height = 5, out.width = "100%"}
+eiCompare::rpv_coef_plot(rpv_all[rpv_all$Party == "Black-preferred", ],
+  title = "Support for the Black-preferred candidate, East Ramapo 2017"
+)
+```
+
+## Comparing with eiCompare's estimators
+
+To compare methods, fit them on the same data and pass a named list to
+`ei_compare_table()` or `hmc_rpvDF()`; with `panelBy = "Model"`, `rpv_plot()` shows
+them side by side. Note that `eiCompare::ei_rxc()` (eiPack) requires candidate and
+group shares that sum to exactly one in every precinct. `ei_hmc()` models any
+remainder (write-ins, undervotes) as an extra choice, so rescale the shares first
+when comparing (here Seat 2's candidate shares sum to 0.997-1.000 because of
+write-ins):
 
 ```{r, eval = FALSE}
 library(eiCompare)
-iter <- ei_iter(seat2, c("goodwin", "grossman"), c("black", "white"), "total")
-rxc <- ei_rxc(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total")
-ei_compare_table(list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = fit))
+s2 <- seat2
+cc <- c("goodwin", "grossman")
+rc <- c("black", "latino", "other", "white")
+s2[, cc] <- s2[, cc] / rowSums(s2[, cc])
+s2[, rc] <- s2[, rc] / rowSums(s2[, rc])
 
-rpv <- hmc_rpvDF(list(`RxC (eiPack)` = rxc, `RxC-HMC` = fit),
-  contest = "School Board Seat 2",
-  candidates = c(goodwin = "Goodwin", grossman = "Grossman"),
-  race_labels = c(black = "Black", latino = "Latino", other = "Other", white = "White")
+iter <- ei_iter(s2, cc, c("black", "white"), "total")
+rxc <- ei_rxc(s2, cc, rc, "total")
+hmc <- ei_hmc(s2, cc, rc, "total", seed = 2017)
+ei_compare_table(list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = hmc))
+
+rpv_m <- hmc_rpvDF(list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = hmc),
+  contest = "School Board Seat 2", candidates = labs_cand, race_labels = labs_race
 )
-eiExpand::rpv_plot(rpv, panelBy = "Model")
+eiExpand::rpv_plot(rpv_m[rpv_m$Voter_Race %in% c("Black", "White"), ],
+  panelBy = "Model", includeErrorBand = TRUE
+)
 ```
 
 ## The fast model
