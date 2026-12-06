@@ -1,0 +1,91 @@
+# Loren Collingwood -- tests for eiHMC
+data(toy_rxc)
+d <- toy_rxc$data
+cc <- c("cand_a", "cand_b")
+rc <- c("minority", "white")
+
+fit <- suppressWarnings(ei_hmc(d, cc, rc, "total", samples = 300, burnin = 300, n_chains = 2, seed = 11))
+
+test_that("ei_hmc returns an eiCompare-style object", {
+  expect_s3_class(fit, c("eiHMC", "eiCompare"))
+  expect_named(fit$estimates, c("cand", "race", "mean", "sd", "ci_lower", "ci_upper"))
+  expect_equal(nrow(fit$estimates), 4)
+  expect_true(all(fit$estimates$mean >= 0 & fit$estimates$mean <= 1))
+  sums <- tapply(fit$estimates$mean, fit$estimates$race, sum)
+  expect_true(all(abs(sums - 1) < 1e-6))
+  expect_equal(ncol(fit$district_samples), 4)
+})
+
+test_that("estimates recover the simulated truth and the polarization", {
+  e <- fit$estimates
+  m <- e$mean[e$cand == "cand_a" & e$race == "minority"]
+  w <- e$mean[e$cand == "cand_a" & e$race == "white"]
+  expect_gt(m, 0.5)
+  expect_lt(w, 0.5)
+  g <- rpv_gap(fit)
+  expect_type(g$polarized, "logical")
+  expect_gt(g$prob_positive[g$cand == "cand_a"], 0.8)
+})
+
+test_that("diagnostics and precinct estimates work", {
+  dg <- ei_hmc_diag(fit)
+  expect_s3_class(dg, "ei_hmc_diag")
+  expect_true(all(c("R-hat", "Divergent transitions") %in% dg$checks$check))
+  pe <- precinct_estimates(fit, cand = "cand_a")
+  expect_equal(nrow(pe), nrow(d) * 2)
+  expect_true(all(pe$ci_lower <= pe$mean & pe$mean <= pe$ci_upper))
+  w <- precinct_estimates(fit, wide = TRUE)
+  expect_equal(nrow(w), nrow(d))
+  expect_type(check_convergence(fit), "logical")
+})
+
+test_that("fast model fits and has no precinct draws", {
+  f <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 3))
+  expect_null(f$precinct_samples)
+  expect_error(precinct_estimates(f), "No precinct draws")
+})
+
+test_that("residual choice is added when shares sum below one", {
+  d2 <- d
+  d2$cand_a <- d2$cand_a * 0.9
+  f <- suppressWarnings(ei_hmc(d2, cc, rc, "total", samples = 200, burnin = 200, n_chains = 2, seed = 4, precinct = FALSE))
+  expect_true("other_choice" %in% colnames(f$inputs$y))
+  expect_false("other_choice" %in% f$estimates$cand)
+})
+
+test_that("bounds, homogeneous precincts, lumping and interop helpers work", {
+  b <- ei_bounds(d, cc, rc, "total")
+  expect_true(all(b$district$lower <= b$district$upper))
+  rpv <- hmc_rpvDF(fit, contest = "Toy")
+  expect_true(all(c("Model", "Voter_Race", "Estimate", "Lower_Bound", "Upper_Bound") %in% names(rpv)))
+  expect_equal(max(rpv$Estimate) > 1, TRUE)
+  tab <- ei_compare_table(list(A = fit, B = fit))
+  expect_true(all(c("A", "B") %in% names(tab)))
+  dd <- data.frame(a = c(.5, .6), b = c(.3, .25), c = c(.12, .1), e = c(.08, .05), total = c(500, 400))
+  l <- lump_candidates(dd, c("a", "b", "c", "e"), "total", threshold = 0.12)
+  expect_equal(l$lumped, c("c", "e"))
+  s <- stdize_shares(data.frame(a = c(3, 2), b = c(1, 2), x = c(2, 2), y = c(2, 2)), c("a", "b"), c("x", "y"))
+  expect_equal(s$a, c(.75, .5))
+})
+
+test_that("input checks catch bad data", {
+  expect_error(ei_hmc(d, "nope", rc, "total"), "not found")
+  bad <- d
+  bad$cand_a <- bad$cand_a * 100
+  expect_error(ei_hmc(bad, cc, rc, "total"), "proportions")
+})
+
+test_that("plots return ggplot objects", {
+  expect_s3_class(plot_estimates(fit), "ggplot")
+  expect_s3_class(plot_precinct(fit, "minority", "cand_a"), "ggplot")
+  expect_s3_class(plot_gap(fit), "ggplot")
+  expect_s3_class(plot_trace(fit, cand = "cand_a"), "ggplot")
+})
+
+test_that("simulator returns consistent data", {
+  s <- sim_rxc(n_precincts = 10, seed = 1)
+  expect_equal(nrow(s$data), 10)
+  expect_true(all(abs(rowSums(s$data[, c("cand_a", "cand_b")]) - 1) < 1e-8))
+  s3 <- sim_rxc(10, truth = rbind(b = c(x = .6, y = .3, z = .1), l = c(.5, .3, .2), w = c(.2, .6, .2)), seed = 2)
+  expect_equal(dim(s3$truth), c(3, 3))
+})

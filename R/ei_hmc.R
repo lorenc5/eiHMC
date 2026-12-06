@@ -1,0 +1,264 @@
+#' Precinct-level Bayesian R x C ecological inference (RxC-HMC)
+#'
+#' Estimates each racial group's support for each candidate with the RxC-HMC model:
+#' a precinct-level logistic-normal R x C model in which groups are pooled toward each
+#' other (and toward the jurisdiction's observed level of support) rather than toward
+#' an equal split across candidates, with cell counts integrated out and the posterior
+#' sampled by Hamiltonian Monte Carlo in Stan.
+#'
+#' Inputs follow [eiCompare::ei_rxc()]: candidate and race columns are proportions
+#' within each precinct, and `totals_col` holds the number of voters (or ballots).
+#' If the candidate shares sum to less than one in some precincts (other candidates,
+#' write-ins, undervotes), the remainder is modeled as an extra choice,
+#' `other_choice`, which is reported separately (see `report_other`).
+#'
+#' **Model.** For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c} (candidate
+#' \eqn{C} the reference),
+#' \deqn{\eta_{jk} = \mu_k + s_k z_{jk},\; z_{jk} \sim N(0, I),\;
+#'   b_{jk} = \mathrm{softmax}(\eta_{jk}, 0)}
+#' \deqn{\mu_k = m + \tau \delta_k,\; \delta_k \sim N(0, I),\; m \sim N(0, \sigma_\mu^2),\;
+#'   s_k \sim N^+(0, \sigma_s)}
+#' \deqn{y_j \sim \mathrm{Multinomial}(n_j, \textstyle\sum_k w_{jk} b_{jk})}
+#' with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. District
+#' support is the voter-weighted average of the precinct estimates. With
+#' `model = "fast"`, group support is constant across precincts and precinct
+#' overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in
+#' about a second but returns no precinct estimates and is more vulnerable to
+#' contextual effects.
+#'
+#' @param data A data.frame of precinct-level data.
+#' @param cand_cols Character vector of candidate vote-share columns (proportions).
+#' @param race_cols Character vector of racial-group share columns (proportions
+#'   summing to one within each precinct). Put the reference group (usually white
+#'   voters) last if you will use [rpv_gap()] defaults.
+#' @param totals_col Name of the column with total voters (or ballots) per precinct.
+#' @param model `"precinct"` (default; RxC-HMC with precinct estimates) or `"fast"`
+#'   (collapsed Dirichlet-multinomial, no precinct estimates).
+#' @param name A label stored in the returned object.
+#' @param samples Post-warmup draws per chain.
+#' @param burnin Warmup iterations per chain.
+#' @param n_chains Number of MCMC chains.
+#' @param ci_size Width of the credible interval (default 0.95).
+#' @param seed Optional random seed.
+#' @param prior_mu_sd Prior standard deviation of the common log-odds anchor (default 1.5).
+#' @param tau_sd Scale of each group's departure from the anchor, on the log-odds
+#'   scale (default 1). Smaller values pool groups more strongly.
+#' @param s_sd Prior scale of the precinct spread (half-normal; default 2).
+#' @param adapt_delta Stan's `adapt_delta` (default 0.95; raise toward 0.99 if
+#'   divergences occur).
+#' @param max_treedepth Stan's `max_treedepth` (default 10).
+#' @param precinct Logical. Keep precinct-level draws (`model = "precinct"` only).
+#'   Set to `FALSE` to save memory with many precincts.
+#' @param report_other Logical. Include the residual `other_choice` in the
+#'   estimates when it is modeled (default `FALSE`).
+#' @param eiCompare_class Logical. If `TRUE` (default) the result has class
+#'   `c("eiHMC", "eiCompare")`; otherwise class `"eiHMC"` only.
+#' @param ret_mcmc Logical. Keep the `stanfit` object in `stat_objects` (default
+#'   `TRUE`; needed for [plot_trace()] and full diagnostics).
+#' @param verbose Logical. Print progress messages.
+#' @param par_compute Logical. Run chains in parallel (default `TRUE`).
+#' @param n_cores Cores for parallel chains (default `min(n_chains, detectCores() - 1)`).
+#' @param ... Further arguments passed to [rstan::sampling()].
+#'
+#' @return An object of class `c("eiHMC", "eiCompare")`: a list with
+#' \describe{
+#'   \item{type}{`"RxC-HMC"` or `"RxC-HMC (fast)"`.}
+#'   \item{estimates}{data.frame with `cand`, `race`, `mean`, `sd`, `ci_lower`,
+#'     `ci_upper` (the layout of [eiCompare::ei_rxc()]).}
+#'   \item{district_samples}{data.frame of posterior draws of district support,
+#'     columns named `cand_race`.}
+#'   \item{precinct_samples}{array of precinct draws (draws x precincts x groups x
+#'     choices), or `NULL`.}
+#'   \item{diagnostics}{one-row data.frame: maximum R-hat, minimum bulk and tail
+#'     effective sample size, divergent transitions, tree-depth saturation, minimum
+#'     E-BFMI, seconds.}
+#'   \item{inputs}{the processed counts (`N`, `y`), column names and settings.}
+#'   \item{stat_objects}{the `stanfit` object (if `ret_mcmc = TRUE`).}
+#'   \item{name, model, ci_size}{label, model and interval width.}
+#' }
+#'
+#' @seealso [ei_hmc_diag()], [precinct_estimates()], [rpv_gap()], [plot_estimates()],
+#'   [hmc_rpvDF()].
+#' @examples
+#' data(toy_rxc)
+#' fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
+#'   samples = 300, burnin = 300, n_chains = 2, seed = 1)
+#' fit
+#' toy_rxc$truth
+#'
+#' \donttest{
+#' # East Ramapo 2017, Seat 2 (Goodwin vs. Grossman): 10 precincts, four groups
+#' data(ramapo2017)
+#' seat2 <- subset(ramapo2017, seat == 2)
+#' fit_er <- ei_hmc(seat2, c("goodwin", "grossman"),
+#'   c("black", "latino", "other", "white"), "total", seed = 2017)
+#' fit_er
+#' ei_hmc_diag(fit_er)
+#' rpv_gap(fit_er, group = "black", reference = "white")
+#' plot_precinct(fit_er, race = "black", cand = "goodwin")
+#' }
+#' @export
+ei_hmc <- function(data,
+                   cand_cols,
+                   race_cols,
+                   totals_col,
+                   model = c("precinct", "fast"),
+                   name = "",
+                   samples = 500,
+                   burnin = 500,
+                   n_chains = 4,
+                   ci_size = 0.95,
+                   seed = NULL,
+                   prior_mu_sd = 1.5,
+                   tau_sd = 1,
+                   s_sd = 2,
+                   adapt_delta = 0.95,
+                   max_treedepth = 10,
+                   precinct = TRUE,
+                   report_other = FALSE,
+                   eiCompare_class = TRUE,
+                   ret_mcmc = TRUE,
+                   verbose = FALSE,
+                   par_compute = TRUE,
+                   n_cores = NULL,
+                   ...) {
+  model <- match.arg(model)
+  check_hmc_args(data, cand_cols, race_cols, totals_col, ci_size)
+  if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1)
+  cores <- if (par_compute) {
+    if (is.null(n_cores)) max(1, min(n_chains, parallel::detectCores() - 1)) else n_cores
+  } else {
+    1
+  }
+  inp <- prepare_counts(data, cand_cols, race_cols, totals_col)
+  K <- length(race_cols)
+  C <- ncol(inp$y)
+  sdata <- list(
+    J = nrow(inp$y), K = K, C = C, N = inp$N, y = inp$y,
+    prior_mu_sd = prior_mu_sd, tau_sd = tau_sd
+  )
+  if (model == "precinct") sdata$s_sd <- s_sd
+  pars <- if (model == "precinct" && precinct) c("beta", "b", "mu", "s") else if (model == "precinct") c("beta", "mu", "s") else c("beta", "phi")
+  if (verbose) message("Fitting RxC-HMC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
+  t0 <- Sys.time()
+  fit <- suppressWarnings(rstan::sampling(
+    if (model == "precinct") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_fast,
+    data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
+    warmup = burnin, seed = seed, cores = cores, refresh = 0,
+    control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth), ...
+  ))
+  secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+
+  choices <- colnames(inp$y)
+  bd <- rstan::extract(fit, pars = "beta")$beta # draws x K x C
+  keep_c <- if (report_other) seq_len(C) else which(choices %in% cand_cols)
+  draws <- do.call(cbind, lapply(keep_c, function(ci) {
+    m <- matrix(bd[, , ci], nrow = dim(bd)[1])
+    colnames(m) <- paste(choices[ci], race_cols, sep = "_")
+    m
+  }))
+  est <- summarize_draws(draws, rep(choices[keep_c], each = K), rep(race_cols, length(keep_c)), ci_size)
+  psamp <- NULL
+  if (model == "precinct" && precinct) {
+    psamp <- rstan::extract(fit, pars = "b")$b # draws x J x K x C
+    dimnames(psamp) <- list(NULL, inp$precinct_id, race_cols, choices)
+  }
+  out <- list(
+    type = if (model == "precinct") "RxC-HMC" else "RxC-HMC (fast)",
+    estimates = est,
+    district_samples = as.data.frame(draws),
+    precinct_samples = psamp,
+    diagnostics = stan_diagnostics(fit, "beta", secs),
+    inputs = c(inp, list(
+      cand_cols = cand_cols, race_cols = race_cols, totals_col = totals_col,
+      priors = c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd),
+      samples = samples, burnin = burnin, n_chains = n_chains, seed = seed,
+      adapt_delta = adapt_delta
+    )),
+    stat_objects = if (ret_mcmc) fit else NULL,
+    name = name,
+    model = model,
+    ci_size = ci_size
+  )
+  class(out) <- if (eiCompare_class) c("eiHMC", "eiCompare") else "eiHMC"
+  d <- out$diagnostics
+  if (d$max_rhat > 1.01 || d$divergences > 0 || d$min_ess_bulk < 100 * n_chains / 4) {
+    warning("Convergence check not passed (R-hat ", round(d$max_rhat, 3), ", divergences ", d$divergences,
+      ", min bulk ESS ", round(d$min_ess_bulk), "). See ei_hmc_diag(); try more samples/burnin ",
+      "or adapt_delta = 0.99.",
+      call. = FALSE
+    )
+  }
+  out
+}
+
+#' @noRd
+check_hmc_args <- function(data, cand_cols, race_cols, totals_col, ci_size = 0.95) {
+  if (!is.data.frame(data)) stop("`data` must be a data.frame.", call. = FALSE)
+  miss <- setdiff(c(cand_cols, race_cols, totals_col), names(data))
+  if (length(miss)) stop("Columns not found in `data`: ", paste(miss, collapse = ", "), call. = FALSE)
+  if (length(race_cols) < 2) stop("`race_cols` needs at least two groups.", call. = FALSE)
+  if (length(cand_cols) < 1) stop("`cand_cols` needs at least one candidate.", call. = FALSE)
+  vals <- as.matrix(data[, c(cand_cols, race_cols), drop = FALSE])
+  if (anyNA(vals) || anyNA(data[[totals_col]])) stop("Missing values in candidate, race or totals columns.", call. = FALSE)
+  if (any(vals < -1e-8) || any(vals > 1 + 1e-8)) {
+    stop("Candidate and race columns must be proportions between 0 and 1 (see stdize_shares()).", call. = FALSE)
+  }
+  rs <- rowSums(data[, race_cols, drop = FALSE])
+  if (any(abs(rs - 1) > 0.02)) {
+    warning("`race_cols` do not sum to 1 in some precincts (max deviation ", round(max(abs(rs - 1)), 3),
+      "). Shares are rescaled; consider adding an 'other' column.",
+      call. = FALSE
+    )
+  }
+  if (any(rowSums(data[, cand_cols, drop = FALSE]) > 1.02)) {
+    stop("Candidate shares sum to more than 1 in some precincts. ei_hmc() models single-vote contests; ",
+      "for vote-for-N contests fit one model per candidate (candidate vs. not).",
+      call. = FALSE
+    )
+  }
+  if (any(data[[totals_col]] < 0)) stop("`totals_col` has negative values.", call. = FALSE)
+  if (!is.numeric(ci_size) || ci_size <= 0 || ci_size >= 1) stop("`ci_size` must be in (0, 1).", call. = FALSE)
+  invisible(TRUE)
+}
+
+#' @noRd
+prepare_counts <- function(data, cand_cols, race_cols, totals_col) {
+  tot <- round(data[[totals_col]])
+  sh <- as.matrix(data[, race_cols, drop = FALSE])
+  sh <- sh / pmax(rowSums(sh), 1e-12)
+  N <- round(sh * tot)
+  # absorb rounding in the largest group so each precinct's groups sum to its total
+  for (j in seq_len(nrow(N))) {
+    d <- tot[j] - sum(N[j, ])
+    if (d != 0) {
+      i <- which.max(N[j, ])
+      N[j, i] <- max(N[j, i] + d, 0)
+    }
+  }
+  Y <- round(as.matrix(data[, cand_cols, drop = FALSE]) * tot)
+  rest <- tot - rowSums(Y)
+  if (any(rest > 0.02 * pmax(tot, 1))) Y <- cbind(Y, other_choice = pmax(rest, 0))
+  for (j in seq_len(nrow(Y))) {
+    d <- tot[j] - sum(Y[j, ])
+    if (d != 0) {
+      i <- which.max(Y[j, ])
+      Y[j, i] <- max(Y[j, i] + d, 0)
+    }
+  }
+  colnames(Y)[seq_along(cand_cols)] <- cand_cols
+  storage.mode(N) <- "integer"
+  storage.mode(Y) <- "integer"
+  pid <- if ("precinct" %in% names(data)) as.character(data$precinct) else as.character(seq_len(nrow(data)))
+  list(N = N, y = Y, precinct_id = pid, shares = sh)
+}
+
+#' @noRd
+summarize_draws <- function(draws, cand, race, ci_size) {
+  lo <- (1 - ci_size) / 2
+  data.frame(
+    cand = cand, race = race, mean = colMeans(draws), sd = apply(draws, 2, stats::sd),
+    ci_lower = apply(draws, 2, stats::quantile, lo), ci_upper = apply(draws, 2, stats::quantile, 1 - lo),
+    row.names = NULL, stringsAsFactors = FALSE
+  )
+}

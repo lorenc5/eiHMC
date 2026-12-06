@@ -1,0 +1,56 @@
+Package: eiHMC
+Type: Package
+Title: Precinct-Level Bayesian R x C Ecological Inference with Hamiltonian Monte Carlo
+Version: 0.1.0
+Authors@R: c(
+    person("Loren", "Collingwood", email = "lcollingwood@unm.edu", role = c("aut", "cre")))
+Description: Estimates racially polarized voting with a precinct-level Bayesian R x C
+    ecological inference model ('RxC-HMC') fit by Hamiltonian Monte Carlo in 'Stan'.
+    Each precinct receives its own estimate of every group's candidate support, as in
+    King's EI and 'eiPack', but racial groups are pooled toward each other and toward
+    the jurisdiction's observed level of support rather than toward an equal split
+    across candidates, and the unobserved cell counts are integrated out so that the
+    sampler converges in a standard run. The package also provides a fast collapsed
+    Dirichlet-multinomial model, convergence diagnostics, precinct estimate
+    extraction, group-gap (polarization) tests, deterministic bounds, prior
+    sensitivity checks, candidate lumping, a simulator, 'ggplot2' graphics, and output
+    in the formats used by 'eiCompare' and 'eiExpand' so results can be tabulated and
+    plotted alongside iterative EI, R x C (eiPack), and Goodman estimates.
+License: GPL-3
+Encoding: UTF-8
+LazyData: true
+Depends:
+    R (>= 4.1.0)
+Imports:
+    ggplot2 (>= 3.4.0),
+    methods,
+    parallel,
+    Rcpp (>= 0.12.0),
+    RcppParallel (>= 5.0.1),
+    rstan (>= 2.26.0),
+    rstantools (>= 2.3.1),
+    stats,
+    utils
+LinkingTo:
+    BH (>= 1.66.0),
+    Rcpp (>= 0.12.0),
+    RcppEigen (>= 0.3.3.3.0),
+    RcppParallel (>= 5.0.1),
+    rstan (>= 2.26.0),
+    StanHeaders (>= 2.26.0)
+Suggests:
+    eiCompare,
+    eiExpand,
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Remotes:
+    RPVote/eiCompare
+SystemRequirements: GNU make
+Biarch: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Config/testthat/edition: 3
+URL: https://github.com/lorenc5/eiHMC
+BugReports: https://github.com/lorenc5/eiHMC/issues

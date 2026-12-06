@@ -1,0 +1,9 @@
+^rcppExports.cpp$
+^stanExports_*
+^data-raw$
+^README\.Rmd$
+^\.github$
+^_pkgdown\.yml$
+^man/figures/logo_src$
+^LICENSE\.md$
+^README\.Rmd$

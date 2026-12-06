@@ -1,0 +1,166 @@
+---
+title: "Getting started with eiHMC"
+author: "Loren Collingwood"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with eiHMC}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+`eiHMC` estimates racially polarized voting (RPV) with **RxC-HMC**, a precinct-level
+Bayesian R x C ecological inference model fit by Hamiltonian Monte Carlo in Stan.
+The model keeps what makes R x C attractive in voting rights work: all groups and
+candidates in one model, bounded estimates that sum to 100%, full posterior
+uncertainty, and precinct-level estimates by group. It differs from
+`eiPack`/`eiCompare::ei_rxc()` in two ways.
+
+1. **The prior pools groups toward each other, not toward 1/C.** `eiPack`'s default
+   prior pulls every group's support toward an equal split across candidates, so in
+   small or racially similar jurisdictions it understates minority cohesion.
+   RxC-HMC centers the groups on a shared level estimated from the data, near the
+   jurisdiction's overall vote, and lets each group depart from it by a lot when the
+   data say so.
+2. **The sampler converges in a standard run.** Cell counts are integrated out, and
+   Stan's HMC sampler reports R-hat, effective sample size and divergences, so you
+   know whether a run can be trusted.
+
+```{r}
+library(eiHMC)
+```
+
+## A small, hard case: East Ramapo, 2017
+
+East Ramapo has only 10 polling places, and Black and Latino voters live in the same
+precincts. We estimate Seat 2 (Goodwin vs. Grossman) with four groups. Put the
+reference group (white voters) last.
+
+```{r}
+data(ramapo2017)
+seat2 <- subset(ramapo2017, seat == 2)
+fit <- ei_hmc(
+  data = seat2,
+  cand_cols = c("goodwin", "grossman"),
+  race_cols = c("black", "latino", "other", "white"),
+  totals_col = "total",
+  name = "East Ramapo 2017, Seat 2",
+  seed = 2017
+)
+fit
+```
+
+The estimates have the same layout as `eiCompare::ei_rxc()`. Check convergence
+before interpreting them:
+
+```{r}
+ei_hmc_diag(fit)
+```
+
+## Is the contest polarized?
+
+`rpv_gap()` computes the posterior of each group's difference from the reference
+group, for each candidate:
+
+```{r}
+rpv_gap(fit, group = c("black", "latino"))
+```
+
+```{r}
+plot_gap(fit, cand = "goodwin", group = "black")
+```
+
+## District estimates
+
+```{r}
+plot_estimates(fit,
+  race_labels = c(black = "Black", latino = "Latino", other = "Other", white = "White"),
+  cand_labels = c(goodwin = "Goodwin", grossman = "Grossman")
+)
+```
+
+## Precinct estimates
+
+Like King's EI and `eiPack`, RxC-HMC estimates each precinct's support by group.
+Where a group is concentrated, its estimate is precise; where it is a small share of
+voters, the estimate falls back toward the district level with a wide interval. The
+grey bars are each precinct's deterministic bounds.
+
+```{r}
+head(precinct_estimates(fit, race = "black", cand = "goodwin"))
+plot_precinct(fit, race = "black", cand = "goodwin")
+```
+
+## Bounds and homogeneous precincts
+
+Two model-free checks that courts often ask for:
+
+```{r}
+ei_bounds(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total")$district
+ei_homogeneous(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total", threshold = 0.5)
+```
+
+## Working with eiCompare and eiExpand
+
+`hmc_rpvDF()` returns the rpvDF layout used by `eiExpand::rpv_plot()` and
+`eiCompare::rpv_coef_plot()`. To compare methods, fit them on the same data and pass
+a named list:
+
+```{r, eval = FALSE}
+library(eiCompare)
+iter <- ei_iter(seat2, c("goodwin", "grossman"), c("black", "white"), "total")
+rxc <- ei_rxc(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total")
+ei_compare_table(list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = fit))
+
+rpv <- hmc_rpvDF(list(`RxC (eiPack)` = rxc, `RxC-HMC` = fit),
+  contest = "School Board Seat 2",
+  candidates = c(goodwin = "Goodwin", grossman = "Grossman"),
+  race_labels = c(black = "Black", latino = "Latino", other = "Other", white = "White")
+)
+eiExpand::rpv_plot(rpv, panelBy = "Model")
+```
+
+## The fast model
+
+`model = "fast"` fits a collapsed Dirichlet-multinomial model in about a second. It
+has no precinct estimates and is more vulnerable to contextual effects, but it is
+useful for quick checks and large simulation studies.
+
+```{r}
+fast <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total",
+  model = "fast", seed = 2017
+)
+ei_compare_table(list(`RxC-HMC` = fit, `Fast` = fast))
+```
+
+## Simulation
+
+`sim_rxc()` generates elections with known group support for checking a method in a
+particular data environment:
+
+```{r}
+sim <- sim_rxc(n_precincts = 15, heterogeneity = "low", seed = 5)
+sfit <- ei_hmc(sim$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
+  n_chains = 2, seed = 5
+)
+cbind(sfit$estimates[, c("cand", "race", "mean", "ci_lower", "ci_upper")],
+  truth = as.vector(t(sim$truth))[c(1, 3, 2, 4)]
+)
+```
+
+## Practical notes
+
+* **Run time** grows with the number of precincts: a few seconds for 10-25 precincts
+  and about a minute for 50, with chains in parallel.
+* **Large tables** (four or more groups and five or more candidates) may need more
+  iterations: use `samples = 2000, burnin = 2000` and check `ei_hmc_diag()`.
+  `lump_candidates()` combines minor candidates.
+* **Prior sensitivity**: `prior_sensitivity()` refits over a grid of pooling and
+  spread settings and reports how much each estimate moves.
+* **Contextual effects** (support that shifts with a precinct's racial composition for
+  voters of every group) cannot be separated from group differences with aggregate
+  data by any EI method. Treat strong apparent polarization in jurisdictions with
+  such effects with care.
