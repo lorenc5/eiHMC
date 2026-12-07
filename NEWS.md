@@ -11,6 +11,8 @@
   with a message). Its candidate log-odds now use an exchangeable (sum-to-zero)
   coding, so estimates no longer depend on the order of `cand_cols`.
 * Removed `model = "fast"`.
+* Default run length is now 1,000 warmup and 1,000 sampling iterations per chain
+  (was 500 and 500).
 * Convergence checks cover the hyperparameters and log density as well as district
   support, use one effective-sample-size threshold (100 per chain), and Stan's own
   warnings are kept in `stan_warnings` instead of being suppressed.

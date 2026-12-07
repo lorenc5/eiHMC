@@ -11,8 +11,8 @@ ei_hmc(
   totals_col,
   model = c("dirichlet", "logistic", "precinct"),
   name = "",
-  samples = 500,
-  burnin = 500,
+  samples = 1000,
+  burnin = 1000,
   n_chains = 4,
   ci_size = 0.95,
   seed = NULL,
@@ -54,9 +54,9 @@ eiHMC 0.1, is accepted as an alias for \code{"logistic"}.}
 
 \item{name}{A label stored in the returned object.}
 
-\item{samples}{Post-warmup draws per chain.}
+\item{samples}{Post-warmup draws per chain (default 1000).}
 
-\item{burnin}{Warmup iterations per chain.}
+\item{burnin}{Warmup iterations per chain (default 1000).}
 
 \item{n_chains}{Number of MCMC chains.}
 

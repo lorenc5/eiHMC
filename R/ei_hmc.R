@@ -63,8 +63,8 @@
 #'   other). Both give precinct estimates. `"precinct"`, the logistic model's name in
 #'   eiHMC 0.1, is accepted as an alias for `"logistic"`.
 #' @param name A label stored in the returned object.
-#' @param samples Post-warmup draws per chain.
-#' @param burnin Warmup iterations per chain.
+#' @param samples Post-warmup draws per chain (default 1000).
+#' @param burnin Warmup iterations per chain (default 1000).
 #' @param n_chains Number of MCMC chains.
 #' @param ci_size Width of the credible interval (default 0.95).
 #' @param seed Optional random seed.
@@ -148,8 +148,8 @@ ei_hmc <- function(data,
                    totals_col,
                    model = c("dirichlet", "logistic", "precinct"),
                    name = "",
-                   samples = 500,
-                   burnin = 500,
+                   samples = 1000,
+                   burnin = 1000,
                    n_chains = 4,
                    ci_size = 0.95,
                    seed = NULL,
