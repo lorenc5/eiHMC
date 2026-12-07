@@ -197,7 +197,7 @@ remainder (write-ins, undervotes) as an extra choice, so rescale the shares firs
 when comparing (here Seat 2's candidate shares sum to 0.997-1.000 because of
 write-ins):
 
-```{r, eval = FALSE}
+```{r, eval = requireNamespace("eiCompare", quietly = TRUE)}
 library(eiCompare)
 s2 <- seat2
 cc <- c("goodwin", "grossman")
@@ -206,12 +206,19 @@ s2[, cc] <- s2[, cc] / rowSums(s2[, cc])
 s2[, rc] <- s2[, rc] / rowSums(s2[, rc])
 
 iter <- ei_iter(s2, cc, c("black", "white"), "total")
-rxc <- ei_rxc(s2, cc, rc, "total")
+rxc <- ei_rxc(s2, cc, rc, "total", samples = 20000, burnin = 5000, thin = 10, seed = 2017)
 hmc <- ei_hmc(s2, cc, rc, "total", seed = 2017)
-ei_compare_table(list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = hmc))
+fits <- list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = hmc)
+ei_compare_table(fits)
+```
 
-rpv_m <- hmc_rpvDF(list(`EI iterative` = iter, `RxC (eiPack)` = rxc, `RxC-HMC` = hmc),
-  contest = "School Board Seat 2", candidates = labs_cand, race_labels = labs_race
+The same list goes straight into `hmc_rpvDF()`, which adds a `Model` column, and
+`eiExpand::rpv_plot()` draws one panel per method:
+
+```{r, eval = requireNamespace("eiCompare", quietly = TRUE) && requireNamespace("eiExpand", quietly = TRUE), fig.width = 11, fig.height = 5, out.width = "100%"}
+rpv_m <- hmc_rpvDF(fits,
+  contest = "School Board Seat 2", year = 2017,
+  candidates = labs_cand, race_labels = labs_race
 )
 eiExpand::rpv_plot(rpv_m[rpv_m$Voter_Race %in% c("Black", "White"), ],
   panelBy = "Model", includeErrorBand = TRUE
