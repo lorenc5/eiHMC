@@ -7,7 +7,7 @@
 plot_precinct(object, race, cand, bounds = TRUE, title = NULL)
 }
 \arguments{
-\item{object}{A \code{model = "precinct"} fit from \code{\link[=ei_hmc]{ei_hmc()}}.}
+\item{object}{A \code{model = "precinct"} or \code{"dirichlet"} fit from \code{\link[=ei_hmc]{ei_hmc()}}.}
 
 \item{race, cand}{The group and candidate to plot.}
 

@@ -68,7 +68,7 @@ plot_estimates <- function(object, cand = NULL, race_labels = NULL, cand_labels 
 #' wide intervals; precincts where the group is concentrated are estimated
 #' precisely. Optionally overlays the deterministic bounds.
 #'
-#' @param object A `model = "precinct"` fit from [ei_hmc()].
+#' @param object A `model = "precinct"` or `"dirichlet"` fit from [ei_hmc()].
 #' @param race,cand The group and candidate to plot.
 #' @param bounds Logical. Overlay each precinct's deterministic bounds (grey bars).
 #' @param title Optional title.

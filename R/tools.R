@@ -58,13 +58,15 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' Refits the model over a grid of prior settings and reports how much the district
 #' estimates move. If estimates shift substantially as the prior changes, the data
 #' are not driving the results for that group, and the analyst should say so. The
-#' default grid varies the strength of pooling between groups (`tau_sd`), the
-#' precinct spread (`s_sd`) and the scale of the common anchor (`prior_mu_sd`).
+#' default grid depends on the model. For `model = "dirichlet"` it varies the prior
+#' on average support (`phi_conc`), the precinct concentration (`kappa_rate`) and the
+#' floor (`alpha_floor`); otherwise it varies the pooling between groups (`tau_sd`),
+#' the precinct spread (`s_sd`) and the scale of the common anchor (`prior_mu_sd`).
 #'
 #' @param object A fit from [ei_hmc()] (its data and settings are reused).
 #' @param data The data used to fit `object`.
-#' @param grid A data.frame of prior settings (columns among `prior_mu_sd`, `tau_sd`,
-#'   `s_sd`).
+#' @param grid A data.frame of prior settings (columns named as [ei_hmc()]'s prior
+#'   arguments for the fitted model), or `NULL` for the default grid.
 #' @param ... Further arguments passed to [ei_hmc()] (for example `samples`).
 #' @return A data.frame of estimates (`cand`, `race`, `mean`, `ci_lower`,
 #'   `ci_upper`) for each prior setting, with the setting in columns, and an
@@ -80,26 +82,36 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' attr(ps, "range")
 #' }
 #' @export
-prior_sensitivity <- function(object, data,
-                              grid = data.frame(
-                                tau_sd = c(0.5, 1, 2, 1, 1, 1, 1),
-                                s_sd = c(2, 2, 2, 0.5, 4, 2, 2),
-                                prior_mu_sd = c(1.5, 1.5, 1.5, 1.5, 1.5, 0.75, 3)
-                              ),
-                              ...) {
+prior_sensitivity <- function(object, data, grid = NULL, ...) {
   if (!inherits(object, "eiHMC")) stop("`object` must come from ei_hmc().", call. = FALSE)
+  if (is.null(grid)) {
+    grid <- if (object$model == "dirichlet") {
+      C <- ncol(object$inputs$y)
+      data.frame(
+        phi_conc = c(1, 0.5, 2, 1, 1, 1, 1),
+        kappa_shape = 4 * C,
+        kappa_rate = c(0.5, 0.5, 0.5, 0.25, 1, 0.5, 0.5),
+        alpha_floor = c(0.5, 0.5, 0.5, 0.5, 0.5, 0.25, 1)
+      )
+    } else {
+      data.frame(
+        tau_sd = c(0.5, 1, 2, 1, 1, 1, 1),
+        s_sd = c(2, 2, 2, 0.5, 4, 2, 2),
+        prior_mu_sd = c(1.5, 1.5, 1.5, 1.5, 1.5, 0.75, 3)
+      )
+    }
+  }
   base <- object$inputs$priors
   args <- list(...)
   res <- lapply(seq_len(nrow(grid)), function(i) {
-    pr <- base
+    pr <- as.list(base)
     for (nm in names(grid)) pr[[nm]] <- grid[[nm]][i]
     f <- do.call(ei_hmc, c(list(
       data = data, cand_cols = object$inputs$cand_cols, race_cols = object$inputs$race_cols,
-      totals_col = object$inputs$totals_col, model = object$model, precinct = FALSE,
-      prior_mu_sd = pr[["prior_mu_sd"]], tau_sd = pr[["tau_sd"]], s_sd = pr[["s_sd"]], ret_mcmc = FALSE
-    ), args))
+      totals_col = object$inputs$totals_col, model = object$model, precinct = FALSE, ret_mcmc = FALSE
+    ), pr, args))
     e <- f$estimates[, c("cand", "race", "mean", "ci_lower", "ci_upper")]
-    cbind(e, prior_mu_sd = pr[["prior_mu_sd"]], tau_sd = pr[["tau_sd"]], s_sd = pr[["s_sd"]], max_rhat = f$diagnostics$max_rhat)
+    cbind(e, as.data.frame(pr), max_rhat = f$diagnostics$max_rhat)
   })
   out <- do.call(rbind, res)
   rng <- do.call(rbind, lapply(split(out, list(out$cand, out$race), drop = TRUE), function(d) {

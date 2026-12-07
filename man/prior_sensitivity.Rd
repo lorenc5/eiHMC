@@ -4,21 +4,15 @@
 \alias{prior_sensitivity}
 \title{Prior sensitivity analysis}
 \usage{
-prior_sensitivity(
-  object,
-  data,
-  grid = data.frame(tau_sd = c(0.5, 1, 2, 1, 1, 1, 1), s_sd = c(2, 2, 2, 0.5, 4, 2, 2),
-    prior_mu_sd = c(1.5, 1.5, 1.5, 1.5, 1.5, 0.75, 3)),
-  ...
-)
+prior_sensitivity(object, data, grid = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[=ei_hmc]{ei_hmc()}} (its data and settings are reused).}
 
 \item{data}{The data used to fit \code{object}.}
 
-\item{grid}{A data.frame of prior settings (columns among \code{prior_mu_sd}, \code{tau_sd},
-\code{s_sd}).}
+\item{grid}{A data.frame of prior settings (columns named as \code{\link[=ei_hmc]{ei_hmc()}}'s prior
+arguments for the fitted model), or \code{NULL} for the default grid.}
 
 \item{...}{Further arguments passed to \code{\link[=ei_hmc]{ei_hmc()}} (for example \code{samples}).}
 }
@@ -32,8 +26,10 @@ posterior means across settings.
 Refits the model over a grid of prior settings and reports how much the district
 estimates move. If estimates shift substantially as the prior changes, the data
 are not driving the results for that group, and the analyst should say so. The
-default grid varies the strength of pooling between groups (\code{tau_sd}), the
-precinct spread (\code{s_sd}) and the scale of the common anchor (\code{prior_mu_sd}).
+default grid depends on the model. For \code{model = "dirichlet"} it varies the prior
+on average support (\code{phi_conc}), the precinct concentration (\code{kappa_rate}) and the
+floor (\code{alpha_floor}); otherwise it varies the pooling between groups (\code{tau_sd}),
+the precinct spread (\code{s_sd}) and the scale of the common anchor (\code{prior_mu_sd}).
 }
 \examples{
 \donttest{

@@ -139,3 +139,16 @@ test_that("estimates do not depend on the order of the candidates", {
   eb <- fb$estimates[order(fb$estimates$race, fb$estimates$cand), "mean"]
   expect_lt(max(abs(ea - eb)), 0.02)
 })
+
+test_that("Dirichlet model fits, sums to one, and supports the downstream tools", {
+  fd <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "dirichlet", samples = 300, burnin = 300, n_chains = 2, seed = 5))
+  expect_equal(fd$type, "RxC-HMC (Dirichlet)")
+  expect_true(all(c("phi_conc", "kappa_shape", "kappa_rate", "alpha_floor") %in% names(fd$inputs$priors)))
+  sums <- tapply(fd$estimates$mean, fd$estimates$race, sum)
+  expect_true(all(abs(sums - 1) < 1e-6))
+  e <- fd$estimates
+  expect_gt(e$mean[e$cand == "cand_a" & e$race == "minority"], 0.5)
+  expect_equal(nrow(precinct_estimates(fd, cand = "cand_a")), nrow(d) * 2)
+  expect_s3_class(ei_hmc_diag(fd), "ei_hmc_diag")
+  expect_type(rpv_gap(fd)$polarized, "logical")
+})

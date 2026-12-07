@@ -33,8 +33,23 @@
 #' multinomial is an approximation to the exact likelihood (a convolution of
 #' independent group-specific multinomials; Wakefield 2004): it has somewhat larger
 #' variance and does not impose the deterministic bounds as hard constraints. District
-#' support is the voter-weighted average of the precinct estimates. With
-#' `model = "fast"`, group support is constant across precincts and precinct
+#' support is the voter-weighted average of the precinct estimates.
+#'
+#' **Dirichlet model** (`model = "dirichlet"`). A multinomial-Dirichlet hierarchy in
+#' mean/concentration form: group \eqn{k}'s average support
+#' \eqn{\phi_k \sim \mathrm{Dirichlet}(a, \ldots, a)} (default \eqn{a = 1}, uniform over all
+#' splits of the vote, so no pull toward an equal split across candidates), precinct
+#' concentration \eqn{\kappa_k \sim \mathrm{Gamma}(4C, 0.5)} by default, and precinct support
+#' \eqn{b_{jk} \sim \mathrm{Dirichlet}(\alpha_k)} with \eqn{\alpha_k \approx \kappa_k \phi_k}
+#' (smoothly floored at `alpha_floor`). The default `eiPack` model is the same hierarchy
+#' with \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
+#' \eqn{1/C}. For reliable sampling, each precinct Dirichlet is represented by the matched
+#' logistic-normal of its log-gamma form (mean \eqn{\psi(\alpha_c)}, variance
+#' \eqn{\psi'(\alpha_c)}), sampled with non-centered standard normals; the exact
+#' hierarchy forms a funnel that the sampler cannot explore. The likelihood is the
+#' same multinomial approximation.
+#'
+#' With `model = "fast"`, group support is constant across precincts and precinct
 #' overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in
 #' about a second but returns no precinct estimates and is more vulnerable to
 #' contextual effects.
@@ -45,8 +60,10 @@
 #'   summing to one within each precinct). Put the reference group (usually white
 #'   voters) last if you will use [rpv_gap()] defaults.
 #' @param totals_col Name of the column with total voters (or ballots) per precinct.
-#' @param model `"precinct"` (default; RxC-HMC with precinct estimates) or `"fast"`
-#'   (collapsed Dirichlet-multinomial, no precinct estimates).
+#' @param model `"precinct"` (default; the logistic-normal RxC-HMC model with
+#'   precinct estimates), `"dirichlet"` (multinomial-Dirichlet with a uniform prior on
+#'   average support; precinct estimates), or `"fast"` (collapsed
+#'   Dirichlet-multinomial, no precinct estimates).
 #' @param name A label stored in the returned object.
 #' @param samples Post-warmup draws per chain.
 #' @param burnin Warmup iterations per chain.
@@ -57,6 +74,15 @@
 #' @param tau_sd Scale of each group's departure from the anchor, on the log-odds
 #'   scale (default 1). Smaller values pool groups more strongly.
 #' @param s_sd Prior scale of the precinct spread (half-normal; default 2).
+#'   `prior_mu_sd`, `tau_sd` and `s_sd` apply to `model = "precinct"` (and the first two
+#'   to `"fast"`).
+#' @param phi_conc `model = "dirichlet"`: parameter of the symmetric Dirichlet prior on
+#'   each group's average support (default 1, uniform; `eiPack`'s default corresponds
+#'   to 4).
+#' @param kappa_shape,kappa_rate `model = "dirichlet"`: Gamma prior on each group's
+#'   precinct concentration (defaults: shape `4 * C`, rate 0.5; mean `8 * C`).
+#' @param alpha_floor `model = "dirichlet"`: smooth lower limit on the precinct
+#'   Dirichlet parameters (default 0.5).
 #' @param adapt_delta Stan's `adapt_delta` (default 0.95; raise toward 0.99 if
 #'   divergences occur).
 #' @param max_treedepth Stan's `max_treedepth` (default 10).
@@ -78,7 +104,7 @@
 #'
 #' @return An object of class `c("eiHMC", "eiCompare")`: a list with
 #' \describe{
-#'   \item{type}{`"RxC-HMC"` or `"RxC-HMC (fast)"`.}
+#'   \item{type}{`"RxC-HMC"`, `"RxC-HMC (Dirichlet)"` or `"RxC-HMC (fast)"`.}
 #'   \item{estimates}{data.frame with `cand`, `race`, `mean`, `sd`, `ci_lower`,
 #'     `ci_upper` (the layout of [eiCompare::ei_rxc()]).}
 #'   \item{district_samples}{data.frame of posterior draws of district support,
@@ -123,7 +149,7 @@ ei_hmc <- function(data,
                    cand_cols,
                    race_cols,
                    totals_col,
-                   model = c("precinct", "fast"),
+                   model = c("precinct", "dirichlet", "fast"),
                    name = "",
                    samples = 500,
                    burnin = 500,
@@ -133,6 +159,10 @@ ei_hmc <- function(data,
                    prior_mu_sd = 1.5,
                    tau_sd = 1,
                    s_sd = 2,
+                   phi_conc = 1,
+                   kappa_shape = NULL,
+                   kappa_rate = 0.5,
+                   alpha_floor = 0.5,
                    adapt_delta = 0.95,
                    max_treedepth = 10,
                    precinct = TRUE,
@@ -159,15 +189,24 @@ ei_hmc <- function(data,
     J = nrow(inp$y), K = K, C = C, N = inp$N, y = inp$y,
     prior_mu_sd = prior_mu_sd, tau_sd = tau_sd
   )
+  if (is.null(kappa_shape)) kappa_shape <- 4 * C
   if (model == "precinct") sdata$s_sd <- s_sd
-  pars <- if (model == "precinct" && precinct) c("beta", "b", "mu", "s") else if (model == "precinct") c("beta", "mu", "s") else c("beta", "phi")
+  if (model == "dirichlet") {
+    sdata <- list(
+      J = nrow(inp$y), K = K, C = C, N = inp$N, y = inp$y, phi_conc = phi_conc,
+      kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor
+    )
+  }
+  has_prec <- model %in% c("precinct", "dirichlet")
+  hyper <- switch(model, precinct = c("mu", "s"), dirichlet = c("phi", "kappa"), fast = "phi")
+  pars <- c("beta", if (has_prec && precinct) "b", hyper)
   # convergence is judged on the hyperparameters and log density as well as district support
-  diag_pars <- if (model == "precinct") c("beta", "mu", "s", "lp__") else c("beta", "phi", "lp__")
+  diag_pars <- c("beta", hyper, "lp__")
   if (verbose) message("Fitting RxC-HMC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
   t0 <- Sys.time()
   stan_warn <- character()
   fit <- withCallingHandlers(rstan::sampling(
-    if (model == "precinct") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_fast,
+    switch(model, precinct = stanmodels$ei_hmc_rxc, dirichlet = stanmodels$ei_hmc_dir, fast = stanmodels$ei_hmc_fast),
     data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
     warmup = burnin, seed = seed, cores = cores, refresh = 0,
     control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth), ...
@@ -187,12 +226,12 @@ ei_hmc <- function(data,
   }))
   est <- summarize_draws(draws, rep(choices[keep_c], each = K), rep(race_cols, length(keep_c)), ci_size)
   psamp <- NULL
-  if (model == "precinct" && precinct) {
+  if (has_prec && precinct) {
     psamp <- rstan::extract(fit, pars = "b")$b # draws x J x K x C
     dimnames(psamp) <- list(NULL, inp$precinct_id, race_cols, choices)
   }
   out <- list(
-    type = if (model == "precinct") "RxC-HMC" else "RxC-HMC (fast)",
+    type = switch(model, precinct = "RxC-HMC", dirichlet = "RxC-HMC (Dirichlet)", fast = "RxC-HMC (fast)"),
     estimates = est,
     district_samples = as.data.frame(draws),
     precinct_samples = psamp,
@@ -200,7 +239,11 @@ ei_hmc <- function(data,
     stan_warnings = unique(stan_warn),
     inputs = c(inp, list(
       cand_cols = cand_cols, race_cols = race_cols, totals_col = totals_col,
-      priors = c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd),
+      priors = if (model == "dirichlet") {
+        c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor)
+      } else {
+        c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd)
+      },
       samples = samples, burnin = burnin, n_chains = n_chains, seed = seed,
       adapt_delta = adapt_delta
     )),

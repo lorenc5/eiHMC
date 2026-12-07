@@ -9,7 +9,7 @@ ei_hmc(
   cand_cols,
   race_cols,
   totals_col,
-  model = c("precinct", "fast"),
+  model = c("precinct", "dirichlet", "fast"),
   name = "",
   samples = 500,
   burnin = 500,
@@ -19,6 +19,10 @@ ei_hmc(
   prior_mu_sd = 1.5,
   tau_sd = 1,
   s_sd = 2,
+  phi_conc = 1,
+  kappa_shape = NULL,
+  kappa_rate = 0.5,
+  alpha_floor = 0.5,
   adapt_delta = 0.95,
   max_treedepth = 10,
   precinct = TRUE,
@@ -43,8 +47,10 @@ voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 
 \item{totals_col}{Name of the column with total voters (or ballots) per precinct.}
 
-\item{model}{\code{"precinct"} (default; RxC-HMC with precinct estimates) or \code{"fast"}
-(collapsed Dirichlet-multinomial, no precinct estimates).}
+\item{model}{\code{"precinct"} (default; the logistic-normal RxC-HMC model with
+precinct estimates), \code{"dirichlet"} (multinomial-Dirichlet with a uniform prior on
+average support; precinct estimates), or \code{"fast"} (collapsed
+Dirichlet-multinomial, no precinct estimates).}
 
 \item{name}{A label stored in the returned object.}
 
@@ -63,7 +69,19 @@ voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 \item{tau_sd}{Scale of each group's departure from the anchor, on the log-odds
 scale (default 1). Smaller values pool groups more strongly.}
 
-\item{s_sd}{Prior scale of the precinct spread (half-normal; default 2).}
+\item{s_sd}{Prior scale of the precinct spread (half-normal; default 2).
+\code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply to \code{model = "precinct"} (and the first two
+to \code{"fast"}).}
+
+\item{phi_conc}{\code{model = "dirichlet"}: parameter of the symmetric Dirichlet prior on
+each group's average support (default 1, uniform; \code{eiPack}'s default corresponds
+to 4).}
+
+\item{kappa_shape, kappa_rate}{\code{model = "dirichlet"}: Gamma prior on each group's
+precinct concentration (defaults: shape \code{4 * C}, rate 0.5; mean \code{8 * C}).}
+
+\item{alpha_floor}{\code{model = "dirichlet"}: smooth lower limit on the precinct
+Dirichlet parameters (default 0.5).}
 
 \item{adapt_delta}{Stan's \code{adapt_delta} (default 0.95; raise toward 0.99 if
 divergences occur).}
@@ -97,7 +115,7 @@ and at most 2 during \verb{R CMD check}).}
 \value{
 An object of class \code{c("eiHMC", "eiCompare")}: a list with
 \describe{
-\item{type}{\code{"RxC-HMC"} or \code{"RxC-HMC (fast)"}.}
+\item{type}{\code{"RxC-HMC"}, \code{"RxC-HMC (Dirichlet)"} or \code{"RxC-HMC (fast)"}.}
 \item{estimates}{data.frame with \code{cand}, \code{race}, \code{mean}, \code{sd}, \code{ci_lower},
 \code{ci_upper} (the layout of \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}).}
 \item{district_samples}{data.frame of posterior draws of district support,
@@ -149,8 +167,23 @@ with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. This
 multinomial is an approximation to the exact likelihood (a convolution of
 independent group-specific multinomials; Wakefield 2004): it has somewhat larger
 variance and does not impose the deterministic bounds as hard constraints. District
-support is the voter-weighted average of the precinct estimates. With
-\code{model = "fast"}, group support is constant across precincts and precinct
+support is the voter-weighted average of the precinct estimates.
+
+\strong{Dirichlet model} (\code{model = "dirichlet"}). A multinomial-Dirichlet hierarchy in
+mean/concentration form: group \eqn{k}'s average support
+\eqn{\phi_k \sim \mathrm{Dirichlet}(a, \ldots, a)} (default \eqn{a = 1}, uniform over all
+splits of the vote, so no pull toward an equal split across candidates), precinct
+concentration \eqn{\kappa_k \sim \mathrm{Gamma}(4C, 0.5)} by default, and precinct support
+\eqn{b_{jk} \sim \mathrm{Dirichlet}(\alpha_k)} with \eqn{\alpha_k \approx \kappa_k \phi_k}
+(smoothly floored at \code{alpha_floor}). The default \code{eiPack} model is the same hierarchy
+with \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
+\eqn{1/C}. For reliable sampling, each precinct Dirichlet is represented by the matched
+logistic-normal of its log-gamma form (mean \eqn{\psi(\alpha_c)}, variance
+\eqn{\psi'(\alpha_c)}), sampled with non-centered standard normals; the exact
+hierarchy forms a funnel that the sampler cannot explore. The likelihood is the
+same multinomial approximation.
+
+With \code{model = "fast"}, group support is constant across precincts and precinct
 overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in
 about a second but returns no precinct estimates and is more vulnerable to
 contextual effects.
