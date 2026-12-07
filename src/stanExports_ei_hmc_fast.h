@@ -27,57 +27,66 @@ namespace model_ei_hmc_fast_namespace {
 using stan::model::model_base_crtp;
 using namespace stan::math;
 stan::math::profile_map profiles__;
-static constexpr std::array<const char*, 50> locations_array__ =
+static constexpr std::array<const char*, 59> locations_array__ =
   {" (found before start of program)",
-  " (in 'ei_hmc_fast', line 27, column 2 to column 22)",
-  " (in 'ei_hmc_fast', line 28, column 2 to column 25)",
-  " (in 'ei_hmc_fast', line 29, column 2 to column 36)",
-  " (in 'ei_hmc_fast', line 32, column 2 to column 20)",
-  " (in 'ei_hmc_fast', line 50, column 2 to column 26)",
-  " (in 'ei_hmc_fast', line 33, column 17 to column 77)",
-  " (in 'ei_hmc_fast', line 33, column 2 to column 77)",
-  " (in 'ei_hmc_fast', line 36, column 2 to column 26)",
-  " (in 'ei_hmc_fast', line 37, column 9 to column 10)",
-  " (in 'ei_hmc_fast', line 37, column 12 to column 13)",
-  " (in 'ei_hmc_fast', line 37, column 2 to column 28)",
-  " (in 'ei_hmc_fast', line 38, column 2 to column 29)",
-  " (in 'ei_hmc_fast', line 39, column 2 to column 34)",
-  " (in 'ei_hmc_fast', line 40, column 2 to column 25)",
-  " (in 'ei_hmc_fast', line 43, column 17 to column 18)",
-  " (in 'ei_hmc_fast', line 43, column 6 to column 35)",
-  " (in 'ei_hmc_fast', line 44, column 6 to column 49)",
-  " (in 'ei_hmc_fast', line 45, column 21 to column 69)",
-  " (in 'ei_hmc_fast', line 45, column 6 to column 69)",
-  " (in 'ei_hmc_fast', line 42, column 18 to line 46, column 5)",
-  " (in 'ei_hmc_fast', line 42, column 4 to line 46, column 5)",
-  " (in 'ei_hmc_fast', line 41, column 17 to line 47, column 3)",
-  " (in 'ei_hmc_fast', line 41, column 2 to line 47, column 3)",
-  " (in 'ei_hmc_fast', line 10, column 2 to column 17)",
+  " (in 'ei_hmc_fast', line 34, column 2 to column 22)",
+  " (in 'ei_hmc_fast', line 35, column 2 to column 25)",
+  " (in 'ei_hmc_fast', line 36, column 2 to column 36)",
+  " (in 'ei_hmc_fast', line 39, column 2 to column 20)",
+  " (in 'ei_hmc_fast', line 57, column 2 to column 26)",
+  " (in 'ei_hmc_fast', line 40, column 17 to column 66)",
+  " (in 'ei_hmc_fast', line 40, column 2 to column 66)",
+  " (in 'ei_hmc_fast', line 43, column 2 to column 26)",
+  " (in 'ei_hmc_fast', line 44, column 9 to column 10)",
+  " (in 'ei_hmc_fast', line 44, column 12 to column 13)",
+  " (in 'ei_hmc_fast', line 44, column 2 to column 28)",
+  " (in 'ei_hmc_fast', line 45, column 2 to column 29)",
+  " (in 'ei_hmc_fast', line 46, column 2 to column 34)",
+  " (in 'ei_hmc_fast', line 47, column 2 to column 25)",
+  " (in 'ei_hmc_fast', line 50, column 17 to column 18)",
+  " (in 'ei_hmc_fast', line 50, column 6 to column 35)",
+  " (in 'ei_hmc_fast', line 51, column 6 to column 49)",
+  " (in 'ei_hmc_fast', line 52, column 21 to column 69)",
+  " (in 'ei_hmc_fast', line 52, column 6 to column 69)",
+  " (in 'ei_hmc_fast', line 49, column 18 to line 53, column 5)",
+  " (in 'ei_hmc_fast', line 49, column 4 to line 53, column 5)",
+  " (in 'ei_hmc_fast', line 48, column 17 to line 54, column 3)",
+  " (in 'ei_hmc_fast', line 48, column 2 to line 54, column 3)",
   " (in 'ei_hmc_fast', line 11, column 2 to column 17)",
   " (in 'ei_hmc_fast', line 12, column 2 to column 17)",
-  " (in 'ei_hmc_fast', line 13, column 8 to column 9)",
-  " (in 'ei_hmc_fast', line 13, column 11 to column 12)",
-  " (in 'ei_hmc_fast', line 13, column 2 to column 29)",
+  " (in 'ei_hmc_fast', line 13, column 2 to column 17)",
   " (in 'ei_hmc_fast', line 14, column 8 to column 9)",
   " (in 'ei_hmc_fast', line 14, column 11 to column 12)",
   " (in 'ei_hmc_fast', line 14, column 2 to column 29)",
-  " (in 'ei_hmc_fast', line 15, column 2 to column 28)",
-  " (in 'ei_hmc_fast', line 16, column 2 to column 23)",
-  " (in 'ei_hmc_fast', line 19, column 9 to column 10)",
-  " (in 'ei_hmc_fast', line 19, column 12 to column 13)",
-  " (in 'ei_hmc_fast', line 19, column 2 to column 17)",
-  " (in 'ei_hmc_fast', line 20, column 8 to column 9)",
-  " (in 'ei_hmc_fast', line 20, column 2 to column 17)",
-  " (in 'ei_hmc_fast', line 22, column 4 to column 21)",
-  " (in 'ei_hmc_fast', line 23, column 19 to column 75)",
-  " (in 'ei_hmc_fast', line 23, column 4 to column 75)",
-  " (in 'ei_hmc_fast', line 21, column 17 to line 24, column 3)",
-  " (in 'ei_hmc_fast', line 21, column 2 to line 24, column 3)",
-  " (in 'ei_hmc_fast', line 27, column 13 to column 18)",
-  " (in 'ei_hmc_fast', line 28, column 9 to column 10)",
-  " (in 'ei_hmc_fast', line 28, column 12 to column 17)",
-  " (in 'ei_hmc_fast', line 32, column 9 to column 10)",
-  " (in 'ei_hmc_fast', line 32, column 12 to column 13)"};
+  " (in 'ei_hmc_fast', line 15, column 8 to column 9)",
+  " (in 'ei_hmc_fast', line 15, column 11 to column 12)",
+  " (in 'ei_hmc_fast', line 15, column 2 to column 29)",
+  " (in 'ei_hmc_fast', line 16, column 2 to column 28)",
+  " (in 'ei_hmc_fast', line 17, column 2 to column 23)",
+  " (in 'ei_hmc_fast', line 20, column 9 to column 10)",
+  " (in 'ei_hmc_fast', line 20, column 12 to column 17)",
+  " (in 'ei_hmc_fast', line 20, column 2 to column 47)",
+  " (in 'ei_hmc_fast', line 22, column 4 to column 41)",
+  " (in 'ei_hmc_fast', line 23, column 19 to column 31)",
+  " (in 'ei_hmc_fast', line 23, column 4 to column 31)",
+  " (in 'ei_hmc_fast', line 24, column 4 to column 25)",
+  " (in 'ei_hmc_fast', line 21, column 23 to line 25, column 3)",
+  " (in 'ei_hmc_fast', line 21, column 2 to line 25, column 3)",
+  " (in 'ei_hmc_fast', line 26, column 9 to column 10)",
+  " (in 'ei_hmc_fast', line 26, column 12 to column 13)",
+  " (in 'ei_hmc_fast', line 26, column 2 to column 17)",
+  " (in 'ei_hmc_fast', line 27, column 8 to column 9)",
+  " (in 'ei_hmc_fast', line 27, column 2 to column 17)",
+  " (in 'ei_hmc_fast', line 29, column 4 to column 21)",
+  " (in 'ei_hmc_fast', line 30, column 19 to column 75)",
+  " (in 'ei_hmc_fast', line 30, column 4 to column 75)",
+  " (in 'ei_hmc_fast', line 28, column 17 to line 31, column 3)",
+  " (in 'ei_hmc_fast', line 28, column 2 to line 31, column 3)",
+  " (in 'ei_hmc_fast', line 34, column 13 to column 18)",
+  " (in 'ei_hmc_fast', line 35, column 9 to column 10)",
+  " (in 'ei_hmc_fast', line 35, column 12 to column 17)",
+  " (in 'ei_hmc_fast', line 39, column 9 to column 10)",
+  " (in 'ei_hmc_fast', line 39, column 12 to column 13)"};
 #include <stan_meta_header.hpp>
 class model_ei_hmc_fast final : public model_base_crtp<model_ei_hmc_fast> {
 private:
@@ -88,10 +97,12 @@ private:
   std::vector<std::vector<int>> y;
   double prior_mu_sd;
   double tau_sd;
+  Eigen::Matrix<double,-1,-1> A_data__;
   Eigen::Matrix<double,-1,-1> w_data__;
   std::vector<int> n;
   int m_1dim__;
   int delta_2dim__;
+  Eigen::Map<Eigen::Matrix<double,-1,-1>> A{nullptr, 0, 0};
   Eigen::Map<Eigen::Matrix<double,-1,-1>> w{nullptr, 0, 0};
 public:
   ~model_ei_hmc_fast() {}
@@ -216,27 +227,54 @@ public:
       current_statement__ = 34;
       stan::math::check_greater_or_equal(function__, "tau_sd", tau_sd, 0);
       current_statement__ = 35;
-      stan::math::validate_non_negative_index("w", "J", J);
+      stan::math::validate_non_negative_index("A", "C", C);
       current_statement__ = 36;
-      stan::math::validate_non_negative_index("w", "K", K);
+      stan::math::validate_non_negative_index("A", "C - 1", (C - 1));
       current_statement__ = 37;
+      A_data__ = Eigen::Matrix<double,-1,-1>::Constant(C, (C - 1),
+                   std::numeric_limits<double>::quiet_NaN());
+      new (&A) Eigen::Map<Eigen::Matrix<double,-1,-1>>(A_data__.data(), C, (C
+        - 1));
+      current_statement__ = 37;
+      stan::model::assign(A, stan::math::rep_matrix(0, C, (C - 1)),
+        "assigning variable A");
+      current_statement__ = 43;
+      for (int i = 1; i <= (C - 1); ++i) {
+        double h = std::numeric_limits<double>::quiet_NaN();
+        current_statement__ = 38;
+        h = (1 / stan::math::sqrt(((2.0 * i) * (i + 1))));
+        current_statement__ = 40;
+        for (int r = 1; r <= i; ++r) {
+          current_statement__ = 39;
+          stan::model::assign(A, h, "assigning variable A",
+            stan::model::index_uni(r), stan::model::index_uni(i));
+        }
+        current_statement__ = 41;
+        stan::model::assign(A, (-i * h), "assigning variable A",
+          stan::model::index_uni((i + 1)), stan::model::index_uni(i));
+      }
+      current_statement__ = 44;
+      stan::math::validate_non_negative_index("w", "J", J);
+      current_statement__ = 45;
+      stan::math::validate_non_negative_index("w", "K", K);
+      current_statement__ = 46;
       w_data__ = Eigen::Matrix<double,-1,-1>::Constant(J, K,
                    std::numeric_limits<double>::quiet_NaN());
       new (&w) Eigen::Map<Eigen::Matrix<double,-1,-1>>(w_data__.data(), J, K);
-      current_statement__ = 38;
+      current_statement__ = 47;
       stan::math::validate_non_negative_index("n", "J", J);
-      current_statement__ = 39;
+      current_statement__ = 48;
       n = std::vector<int>(J, std::numeric_limits<int>::min());
-      current_statement__ = 44;
+      current_statement__ = 53;
       for (int j = 1; j <= J; ++j) {
-        current_statement__ = 40;
+        current_statement__ = 49;
         stan::model::assign(n,
           stan::math::sum(
             stan::model::rvalue(y, "y", stan::model::index_uni(j))),
           "assigning variable n", stan::model::index_uni(j));
-        current_statement__ = 42;
+        current_statement__ = 51;
         for (int k = 1; k <= K; ++k) {
-          current_statement__ = 41;
+          current_statement__ = 50;
           stan::model::assign(w,
             (stan::math::logical_gt(
                stan::math::sum(
@@ -249,23 +287,23 @@ public:
             stan::model::index_uni(k));
         }
       }
-      current_statement__ = 45;
+      current_statement__ = 54;
       m_1dim__ = std::numeric_limits<int>::min();
-      current_statement__ = 45;
+      current_statement__ = 54;
       m_1dim__ = (C - 1);
-      current_statement__ = 45;
+      current_statement__ = 54;
       stan::math::validate_non_negative_index("m", "C - 1", m_1dim__);
-      current_statement__ = 46;
+      current_statement__ = 55;
       stan::math::validate_non_negative_index("delta", "K", K);
-      current_statement__ = 47;
+      current_statement__ = 56;
       delta_2dim__ = std::numeric_limits<int>::min();
-      current_statement__ = 47;
+      current_statement__ = 56;
       delta_2dim__ = (C - 1);
-      current_statement__ = 47;
+      current_statement__ = 56;
       stan::math::validate_non_negative_index("delta", "C - 1", delta_2dim__);
-      current_statement__ = 48;
+      current_statement__ = 57;
       stan::math::validate_non_negative_index("beta", "K", K);
-      current_statement__ = 49;
+      current_statement__ = 58;
       stan::math::validate_non_negative_index("beta", "C", C);
     } catch (const std::exception& e) {
       stan::lang::rethrow_located(e, locations_array__[current_statement__]);
@@ -321,12 +359,12 @@ public:
         stan::model::assign(beta,
           stan::math::transpose(
             stan::math::softmax(
-              stan::math::append_row(
+              stan::math::multiply(A,
                 stan::math::transpose(
                   stan::math::add(m,
                     stan::math::multiply(tau_sd,
                       stan::model::rvalue(delta, "delta",
-                        stan::model::index_uni(k))))), 0))),
+                        stan::model::index_uni(k)))))))),
           "assigning variable beta", stan::model::index_uni(k));
       }
       {
@@ -452,12 +490,12 @@ public:
         stan::model::assign(beta,
           stan::math::transpose(
             stan::math::softmax(
-              stan::math::append_row(
+              stan::math::multiply(A,
                 stan::math::transpose(
                   stan::math::add(m,
                     stan::math::multiply(tau_sd,
                       stan::model::rvalue(delta, "delta",
-                        stan::model::index_uni(k))))), 0))),
+                        stan::model::index_uni(k)))))))),
           "assigning variable beta", stan::model::index_uni(k));
       }
       if (emit_transformed_parameters__) {

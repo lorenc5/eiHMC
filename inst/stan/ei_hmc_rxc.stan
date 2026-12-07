@@ -1,13 +1,18 @@
 // eiHMC: precinct-level Bayesian R x C ecological inference estimated by Hamiltonian Monte Carlo (RxC-HMC).
 // Author: Loren Collingwood.
 //
-// Precinct j has N[j, k] voters in group k and y[j, c] votes for choice c (choice C is the reference).
+// Precinct j has N[j, k] voters in group k and y[j, c] votes for choice c.
 // Group k's support in precinct j is logistic-normal around a district-level mean:
-//   eta[j, k] = mu[k] + s[k] * z[j, k],  z ~ N(0, I),  b[j, k] = softmax(eta[j, k], 0)
+//   eta[j, k] = mu[k] + s[k] * z[j, k],  z ~ N(0, I),  b[j, k] = softmax(A * eta[j, k])
+// eta lives in the (C - 1)-dimensional sum-to-zero subspace of the C log-odds: A = H / sqrt(2), with H an
+// orthonormal (Helmert) basis of that subspace. The prior is therefore exchangeable across choices (no
+// reference category; estimates do not depend on the order of the candidates), and every pairwise log-odds
+// log(b_c / b_c') has the prior scale that the reference-coded log-odds had before (identical model for C = 2).
 // Groups are pooled toward each other, not toward 1/C:
 //   mu[k] = m + tau_sd * delta[k],  delta ~ N(0, I),  m ~ N(0, prior_mu_sd)
 // Precinct spread: s[k] ~ half-normal(0, s_sd). Likelihood (cell counts integrated out):
 //   y[j] ~ multinomial(sum_k w[j, k] * b[j, k]),  w[j, k] = N[j, k] / sum_k N[j, k]
+// (a multinomial approximation to the exact likelihood, a convolution of group-specific multinomials).
 // District support: beta[k, c] = sum_j N[j, k] b[j, k, c] / sum_j N[j, k], for every draw.
 data {
   int<lower=1> J;
@@ -20,6 +25,12 @@ data {
   real<lower=0> s_sd;
 }
 transformed data {
+  matrix[C, C - 1] A = rep_matrix(0, C, C - 1);  // scaled Helmert basis of the sum-to-zero subspace
+  for (i in 1:(C - 1)) {
+    real h = 1 / sqrt(2.0 * i * (i + 1));
+    for (r in 1:i) A[r, i] = h;
+    A[i + 1, i] = -i * h;
+  }
   array[J] vector[K] logw;
   array[J] int keep;
   vector[K] Ngroup = rep_vector(0, K);
@@ -52,7 +63,7 @@ model {
       matrix[K, C - 1] eta = mu + diag_pre_multiply(s, z[j]);
       vector[C] lp;
       matrix[K, C] lb;
-      for (k in 1:K) lb[k] = log_softmax(append_row(eta[k]', 0))';
+      for (k in 1:K) lb[k] = log_softmax(A * eta[k]')';
       for (c in 1:C) lp[c] = log_sum_exp(logw[j] + col(lb, c));
       y[j] ~ multinomial_logit(lp);
     }
@@ -66,7 +77,7 @@ generated quantities {
     for (j in 1:J) {
       matrix[K, C - 1] eta = mu + diag_pre_multiply(s, z[j]);
       for (k in 1:K) {
-        b[j][k] = softmax(append_row(eta[k]', 0))';
+        b[j][k] = softmax(A * eta[k]')';
         V[k] += N[j, k] * b[j][k];
       }
     }

@@ -106,7 +106,9 @@ columns named \code{cand_race}.}
 choices), or \code{NULL}.}
 \item{diagnostics}{one-row data.frame: maximum R-hat, minimum bulk and tail
 effective sample size, divergent transitions, tree-depth saturation, minimum
-E-BFMI, seconds.}
+E-BFMI, seconds; computed over district support, the group means \code{mu}, the
+precinct spreads \code{s} and the log density.}
+\item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 \item{inputs}{the processed counts (\code{N}, \code{y}), column names and settings.}
 \item{stat_objects}{the \code{stanfit} object (if \code{ret_mcmc = TRUE}).}
 \item{name, model, ci_size}{label, model and interval width.}
@@ -131,14 +133,22 @@ If the candidate shares sum to less than one in some precincts (other candidates
 write-ins, undervotes), the remainder is modeled as an extra choice,
 \code{other_choice}, which is reported separately (see \code{report_other}).
 
-\strong{Model.} For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c} (candidate
-\eqn{C} the reference),
+\strong{Model.} For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c},
 \deqn{\eta_{jk} = \mu_k + s_k z_{jk},\; z_{jk} \sim N(0, I),\;
-  b_{jk} = \mathrm{softmax}(\eta_{jk}, 0)}
+  b_{jk} = \mathrm{softmax}(A \eta_{jk})}
+where \eqn{\eta_{jk}} has \eqn{C - 1} elements and \eqn{A} maps them onto the
+sum-to-zero log-odds (a Helmert basis scaled by \eqn{1/\sqrt{2}}). The prior is
+therefore exchangeable across candidates: no candidate is a reference category, the
+estimates do not depend on the order of \code{cand_cols}, and every pairwise log-odds
+\eqn{\log(b_{jkc} / b_{jkc'})} has prior scale \eqn{s_k} (and \eqn{\tau}, \eqn{\sigma_\mu}
+for the group and common means).
 \deqn{\mu_k = m + \tau \delta_k,\; \delta_k \sim N(0, I),\; m \sim N(0, \sigma_\mu^2),\;
   s_k \sim N^+(0, \sigma_s)}
 \deqn{y_j \sim \mathrm{Multinomial}(n_j, \textstyle\sum_k w_{jk} b_{jk})}
-with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. District
+with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. This
+multinomial is an approximation to the exact likelihood (a convolution of
+independent group-specific multinomials; Wakefield 2004): it has somewhat larger
+variance and does not impose the deterministic bounds as hard constraints. District
 support is the voter-weighted average of the precinct estimates. With
 \code{model = "fast"}, group support is constant across precincts and precinct
 overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in

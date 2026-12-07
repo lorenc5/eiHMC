@@ -17,14 +17,22 @@
 #' write-ins, undervotes), the remainder is modeled as an extra choice,
 #' `other_choice`, which is reported separately (see `report_other`).
 #'
-#' **Model.** For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c} (candidate
-#' \eqn{C} the reference),
+#' **Model.** For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c},
 #' \deqn{\eta_{jk} = \mu_k + s_k z_{jk},\; z_{jk} \sim N(0, I),\;
-#'   b_{jk} = \mathrm{softmax}(\eta_{jk}, 0)}
+#'   b_{jk} = \mathrm{softmax}(A \eta_{jk})}
+#' where \eqn{\eta_{jk}} has \eqn{C - 1} elements and \eqn{A} maps them onto the
+#' sum-to-zero log-odds (a Helmert basis scaled by \eqn{1/\sqrt{2}}). The prior is
+#' therefore exchangeable across candidates: no candidate is a reference category, the
+#' estimates do not depend on the order of `cand_cols`, and every pairwise log-odds
+#' \eqn{\log(b_{jkc} / b_{jkc'})} has prior scale \eqn{s_k} (and \eqn{\tau}, \eqn{\sigma_\mu}
+#' for the group and common means).
 #' \deqn{\mu_k = m + \tau \delta_k,\; \delta_k \sim N(0, I),\; m \sim N(0, \sigma_\mu^2),\;
 #'   s_k \sim N^+(0, \sigma_s)}
 #' \deqn{y_j \sim \mathrm{Multinomial}(n_j, \textstyle\sum_k w_{jk} b_{jk})}
-#' with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. District
+#' with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. This
+#' multinomial is an approximation to the exact likelihood (a convolution of
+#' independent group-specific multinomials; Wakefield 2004): it has somewhat larger
+#' variance and does not impose the deterministic bounds as hard constraints. District
 #' support is the voter-weighted average of the precinct estimates. With
 #' `model = "fast"`, group support is constant across precincts and precinct
 #' overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in
@@ -79,7 +87,9 @@
 #'     choices), or `NULL`.}
 #'   \item{diagnostics}{one-row data.frame: maximum R-hat, minimum bulk and tail
 #'     effective sample size, divergent transitions, tree-depth saturation, minimum
-#'     E-BFMI, seconds.}
+#'     E-BFMI, seconds; computed over district support, the group means `mu`, the
+#'     precinct spreads `s` and the log density.}
+#'   \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 #'   \item{inputs}{the processed counts (`N`, `y`), column names and settings.}
 #'   \item{stat_objects}{the `stanfit` object (if `ret_mcmc = TRUE`).}
 #'   \item{name, model, ci_size}{label, model and interval width.}
@@ -151,14 +161,20 @@ ei_hmc <- function(data,
   )
   if (model == "precinct") sdata$s_sd <- s_sd
   pars <- if (model == "precinct" && precinct) c("beta", "b", "mu", "s") else if (model == "precinct") c("beta", "mu", "s") else c("beta", "phi")
+  # convergence is judged on the hyperparameters and log density as well as district support
+  diag_pars <- if (model == "precinct") c("beta", "mu", "s", "lp__") else c("beta", "phi", "lp__")
   if (verbose) message("Fitting RxC-HMC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
   t0 <- Sys.time()
-  fit <- suppressWarnings(rstan::sampling(
+  stan_warn <- character()
+  fit <- withCallingHandlers(rstan::sampling(
     if (model == "precinct") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_fast,
     data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
     warmup = burnin, seed = seed, cores = cores, refresh = 0,
     control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth), ...
-  ))
+  ), warning = function(w) {
+    stan_warn <<- c(stan_warn, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
   secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
   choices <- colnames(inp$y)
@@ -180,7 +196,8 @@ ei_hmc <- function(data,
     estimates = est,
     district_samples = as.data.frame(draws),
     precinct_samples = psamp,
-    diagnostics = stan_diagnostics(fit, "beta", secs),
+    diagnostics = stan_diagnostics(fit, diag_pars, secs),
+    stan_warnings = unique(stan_warn),
     inputs = c(inp, list(
       cand_cols = cand_cols, race_cols = race_cols, totals_col = totals_col,
       priors = c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd),
@@ -194,10 +211,11 @@ ei_hmc <- function(data,
   )
   class(out) <- if (eiCompare_class) c("eiHMC", "eiCompare") else "eiHMC"
   d <- out$diagnostics
-  if (d$max_rhat > 1.01 || d$divergences > 0 || d$min_ess_bulk < 100 * n_chains / 4) {
-    warning("Convergence check not passed (R-hat ", round(d$max_rhat, 3), ", divergences ", d$divergences,
-      ", min bulk ESS ", round(d$min_ess_bulk), "). See ei_hmc_diag(); try more samples/burnin ",
-      "or adapt_delta = 0.99.",
+  dg <- ei_hmc_diag(out)
+  if (!all(dg$checks$pass)) {
+    warning("Convergence check not passed (", paste(dg$checks$check[!dg$checks$pass], collapse = ", "),
+      "; R-hat ", round(d$max_rhat, 3), ", divergences ", d$divergences, ", min bulk ESS ",
+      round(d$min_ess_bulk), "). See ei_hmc_diag(); try more samples/burnin or adapt_delta = 0.99.",
       call. = FALSE
     )
   }
@@ -240,7 +258,8 @@ prepare_counts <- function(data, cand_cols, race_cols, totals_col) {
   }
   Y <- round(as.matrix(data[, cand_cols, drop = FALSE]) * tot)
   rest <- tot - rowSums(Y)
-  if (any(rest > 0.02 * pmax(tot, 1))) Y <- cbind(Y, other_choice = pmax(rest, 0))
+  # model any non-trivial remainder as its own choice rather than folding it into the largest candidate
+  if (any(rest > pmax(1, 0.005 * tot))) Y <- cbind(Y, other_choice = pmax(rest, 0))
   for (j in seq_len(nrow(Y))) {
     d <- tot[j] - sum(Y[j, ])
     if (d != 0) {

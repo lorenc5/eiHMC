@@ -58,8 +58,8 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' Refits the model over a grid of prior settings and reports how much the district
 #' estimates move. If estimates shift substantially as the prior changes, the data
 #' are not driving the results for that group, and the analyst should say so. The
-#' default grid varies the strength of pooling between groups (`tau_sd`) and the
-#' precinct spread (`s_sd`).
+#' default grid varies the strength of pooling between groups (`tau_sd`), the
+#' precinct spread (`s_sd`) and the scale of the common anchor (`prior_mu_sd`).
 #'
 #' @param object A fit from [ei_hmc()] (its data and settings are reused).
 #' @param data The data used to fit `object`.
@@ -81,7 +81,11 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' }
 #' @export
 prior_sensitivity <- function(object, data,
-                              grid = data.frame(tau_sd = c(0.5, 1, 2, 1, 1), s_sd = c(2, 2, 2, 0.5, 4)),
+                              grid = data.frame(
+                                tau_sd = c(0.5, 1, 2, 1, 1, 1, 1),
+                                s_sd = c(2, 2, 2, 0.5, 4, 2, 2),
+                                prior_mu_sd = c(1.5, 1.5, 1.5, 1.5, 1.5, 0.75, 3)
+                              ),
                               ...) {
   if (!inherits(object, "eiHMC")) stop("`object` must come from ei_hmc().", call. = FALSE)
   base <- object$inputs$priors

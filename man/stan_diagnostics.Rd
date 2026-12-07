@@ -10,7 +10,8 @@ stan_diagnostics(fit, pars = "beta", secs = NA_real_)
 \item{fit}{A \code{stanfit} object.}
 
 \item{pars}{Parameters whose R-hat and effective sample sizes are summarized
-(default \code{"beta"}, district support).}
+(default \code{"beta"}, district support; \code{\link[=ei_hmc]{ei_hmc()}} also includes \code{mu}, \code{s} and
+\code{lp__}). Parameters not saved in \code{fit} are skipped.}
 
 \item{secs}{Optional run time in seconds, stored in the result.}
 }

@@ -129,3 +129,13 @@ test_that("group shares off stop (or rescale on request); candidate shortfalls w
   expect_false(rep$ok)
   expect_length(rep$warnings, 1)
 })
+
+test_that("estimates do not depend on the order of the candidates", {
+  tr <- rbind(minority = c(a = .60, b = .25, c = .15), white = c(a = .20, b = .45, c = .35))
+  s3 <- sim_rxc(n_precincts = 15, truth = tr, heterogeneity = "low", seed = 11)$data
+  fa <- suppressWarnings(ei_hmc(s3, c("a", "b", "c"), rc, "total", model = "fast", seed = 1, n_chains = 2, samples = 1500))
+  fb <- suppressWarnings(ei_hmc(s3, c("c", "a", "b"), rc, "total", model = "fast", seed = 1, n_chains = 2, samples = 1500))
+  ea <- fa$estimates[order(fa$estimates$race, fa$estimates$cand), "mean"]
+  eb <- fb$estimates[order(fb$estimates$race, fb$estimates$cand), "mean"]
+  expect_lt(max(abs(ea - eb)), 0.02)
+})

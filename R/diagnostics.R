@@ -8,7 +8,8 @@
 #'
 #' @param fit A `stanfit` object.
 #' @param pars Parameters whose R-hat and effective sample sizes are summarized
-#'   (default `"beta"`, district support).
+#'   (default `"beta"`, district support; [ei_hmc()] also includes `mu`, `s` and
+#'   `lp__`). Parameters not saved in `fit` are skipped.
 #' @param secs Optional run time in seconds, stored in the result.
 #' @return A one-row data.frame with `max_rhat`, `min_ess_bulk`, `min_ess_tail`,
 #'   `divergences`, `max_treedepth_hits`, `min_ebfmi`, `seconds`.
@@ -21,6 +22,7 @@
 #' @export
 stan_diagnostics <- function(fit, pars = "beta", secs = NA_real_) {
   if (!inherits(fit, "stanfit")) stop("`fit` must be a stanfit object.", call. = FALSE)
+  pars <- intersect(pars, c(fit@model_pars, "lp__"))
   arr <- rstan::extract(fit, pars = pars, permuted = FALSE)
   rh <- apply(arr, 3, rstan::Rhat)
   eb <- apply(arr, 3, rstan::ess_bulk)

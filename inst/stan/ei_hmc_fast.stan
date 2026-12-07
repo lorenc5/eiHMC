@@ -3,7 +3,8 @@
 //
 // Group support is constant across precincts; precinct-level overdispersion is absorbed by phi:
 //   y[j] ~ DirichletMultinomial(phi * p[j]),  p[j] = sum_k w[j, k] * beta[k]
-//   beta[k] = softmax(m + tau_sd * delta[k], 0),  delta ~ N(0, I),  m ~ N(0, prior_mu_sd)
+//   beta[k] = softmax(A * (m + tau_sd * delta[k])),  delta ~ N(0, I),  m ~ N(0, prior_mu_sd)
+// A = scaled Helmert basis of the sum-to-zero subspace (exchangeable across choices; see ei_hmc_rxc.stan).
 // K(C-1) + C parameters, so it fits in about a second; it does not produce precinct estimates and is
 // vulnerable to contextual effects. Use it for quick checks and large simulation studies.
 data {
@@ -16,6 +17,12 @@ data {
   real<lower=0> tau_sd;
 }
 transformed data {
+  matrix[C, C - 1] A = rep_matrix(0, C, C - 1);
+  for (i in 1:(C - 1)) {
+    real h = 1 / sqrt(2.0 * i * (i + 1));
+    for (r in 1:i) A[r, i] = h;
+    A[i + 1, i] = -i * h;
+  }
   matrix[J, K] w;
   array[J] int n;
   for (j in 1:J) {
@@ -30,7 +37,7 @@ parameters {
 }
 transformed parameters {
   matrix[K, C] beta;
-  for (k in 1:K) beta[k] = softmax(append_row((m + tau_sd * delta[k])', 0))';
+  for (k in 1:K) beta[k] = softmax(A * (m + tau_sd * delta[k])')';
 }
 model {
   real phi = exp(log_phi);
