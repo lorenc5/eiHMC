@@ -13,8 +13,7 @@ precinct_estimates(
 )
 }
 \arguments{
-\item{object}{An object returned by \code{\link[=ei_hmc]{ei_hmc()}} with \code{model = "precinct"} or \code{"dirichlet"} and
-\code{precinct = TRUE}.}
+\item{object}{An object returned by \code{\link[=ei_hmc]{ei_hmc()}} with \code{precinct = TRUE}.}
 
 \item{ci_size}{Width of the credible interval (defaults to the fit's).}
 
@@ -30,7 +29,7 @@ A data.frame with \code{precinct}, \code{race}, \code{cand}, \code{mean}, \code{
 }
 \description{
 Extracts each precinct's estimated support for each candidate by each group from a
-\code{model = "precinct"} or \code{model = "dirichlet"} fit, with posterior means and credible intervals, in long
+\code{ei_hmc()} fit, with posterior means and credible intervals, in long
 (tidy) form. This is the analogue of the precinct betas returned by
 \code{eiPack::ei.MD.bayes()} and of \code{\link[eiCompare:extract_rxc_precinct]{eiCompare::extract_rxc_precinct()}}.
 }

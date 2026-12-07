@@ -9,21 +9,20 @@
 
 Author: Loren Collingwood
 
-`eiHMC` implements **RxC-HMC**, an R x C ecological inference model for racially
-polarized voting (RPV) analysis. It keeps the R x C framework (all groups and
-candidates in one model, bounded estimates that sum to 100%, precinct-level estimates
-by group) but:
+`eiHMC` implements **RxC-HMC**, precinct-level R x C ecological inference for racially
+polarized voting (RPV) analysis, fit by Hamiltonian Monte Carlo in Stan. It keeps the
+R x C framework (all groups and candidates in one model, bounded estimates that sum to
+100%, precinct-level estimates by group) but:
 
-* pools racial groups toward each other and toward the jurisdiction's observed level
-  of support, instead of toward an equal split across candidates (the `eiPack`
-  default that understates minority cohesion in small or racially similar
-  jurisdictions); and
-* integrates out the unobserved cell counts and samples with Stan's Hamiltonian
-  Monte Carlo, so a standard run converges and reports when it has not.
+* replaces `eiPack`'s default prior, which pulls every group's support toward an equal
+  split across candidates and so understates minority cohesion in small or racially
+  similar jurisdictions, with a uniform prior on each group's average support; and
+* samples with Stan's Hamiltonian Monte Carlo, so a standard run converges and reports
+  when it has not.
 
-In simulations based on Collingwood, Oskooii and Barreto's design, RxC-HMC raised the
-share of contests in which R x C correctly identified RPV from 64% to 91% and had the
-lowest error of any method compared (Goodman, iterative EI, `eiPack` R x C).
+`model = "dirichlet"` (default) is the multinomial-Dirichlet model with the uniform
+prior; `model = "logistic"` is a more conservative logistic-normal model that pools
+groups toward each other.
 
 ## Installation
 
@@ -99,7 +98,7 @@ The vignette (`vignette("eiHMC")`) runs these with all three 2017 East Ramapo se
 
 | Task | Functions |
 |---|---|
-| Estimation | `ei_hmc()` (`model = "precinct"` or `"fast"`) |
+| Estimation | `ei_hmc()` (`model = "dirichlet"` or `"logistic"`) |
 | Diagnostics | `ei_hmc_diag()`, `check_convergence()`, `stan_diagnostics()`, `plot_trace()` |
 | Precinct estimates and draws | `precinct_estimates()`, `district_draws()` |
 | Polarization | `rpv_gap()`, `plot_gap()` |

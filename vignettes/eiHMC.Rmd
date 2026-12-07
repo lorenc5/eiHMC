@@ -19,15 +19,22 @@ candidates in one model, bounded estimates that sum to 100%, full posterior
 uncertainty, and precinct-level estimates by group. It differs from
 `eiPack`/`eiCompare::ei_rxc()` in two ways.
 
-1. **The prior pools groups toward each other, not toward 1/C.** `eiPack`'s default
-   prior pulls every group's support toward an equal split across candidates, so in
-   small or racially similar jurisdictions it understates minority cohesion.
-   RxC-HMC centers the groups on a shared level estimated from the data, near the
-   jurisdiction's overall vote, and lets each group depart from it by a lot when the
-   data say so.
-2. **The sampler converges in a standard run.** Cell counts are integrated out, and
-   Stan's HMC sampler reports R-hat, effective sample size and divergences, so you
-   know whether a run can be trusted.
+1. **The prior on each group's average support is uniform.** `eiPack`'s default
+   prior, a Dirichlet(4, ..., 4) on each group's average support, pulls every group
+   toward an equal split across candidates, so in small or racially similar
+   jurisdictions it understates minority cohesion (and can manufacture polarization
+   when groups actually agree). The default model here is the same
+   multinomial-Dirichlet model with a Dirichlet(1, ..., 1) prior, which treats every
+   split of a group's vote as equally plausible and lets the data decide.
+2. **The sampler converges in a standard run and says when it has not.** Stan's
+   Hamiltonian Monte Carlo sampler reports R-hat, effective sample size and
+   divergences. The precinct-level Dirichlets are sampled through a matched
+   logistic-normal representation, because the exact hierarchy is a funnel that the
+   sampler cannot explore reliably.
+
+`model = "logistic"` fits an alternative logistic-normal model whose prior pools
+groups toward each other; it is more conservative (it shrinks group differences
+toward zero when the data are weak).
 
 ```{r}
 library(eiHMC)
@@ -225,17 +232,18 @@ eiExpand::rpv_plot(rpv_m[rpv_m$Voter_Race %in% c("Black", "White"), ],
 )
 ```
 
-## The fast model
+## The logistic model
 
-`model = "fast"` fits a collapsed Dirichlet-multinomial model in about a second. It
-has no precinct estimates and is more vulnerable to contextual effects, but it is
-useful for quick checks and large simulation studies.
+`model = "logistic"` fits a logistic-normal model whose prior pools the groups toward
+each other. When the data say little about group differences it shrinks them toward
+zero, so it is the more conservative choice. Comparing the two is a quick check on
+how much a conclusion depends on the model.
 
 ```{r}
-fast <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total",
-  model = "fast", seed = 2017
+logit_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total",
+  model = "logistic", seed = 2017, precinct = FALSE
 )
-ei_compare_table(list(`RxC-HMC` = fit, `Fast` = fast))
+ei_compare_table(list(Dirichlet = fit, Logistic = logit_fit))
 ```
 
 ## Simulation

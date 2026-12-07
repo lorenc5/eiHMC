@@ -23,9 +23,9 @@ which converges in a standard run and reports when it has not.
 
 Main functions:
 \itemize{
-\item \code{\link[=ei_hmc]{ei_hmc()}}: fit the model (\code{model = "precinct"}, the logistic-normal RxC-HMC
-model; \code{model = "dirichlet"}, a multinomial-Dirichlet model with a uniform prior on
-average support; or \code{model = "fast"}, a collapsed Dirichlet-multinomial model). Returns an
+\item \code{\link[=ei_hmc]{ei_hmc()}}: fit the model (\code{model = "dirichlet"}, the default, a
+multinomial-Dirichlet model with a uniform prior on average support; or
+\code{model = "logistic"}, a logistic-normal model that pools groups toward each other). Returns an
 \code{eiCompare}-style object.
 \item \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}: convergence diagnostics (R-hat, effective sample size,
 divergences, tree depth, E-BFMI) with plain-language advice.

@@ -108,9 +108,9 @@ hmc_rpvDF <- function(fit, contest = "", candidates = NULL, race_labels = NULL, 
 #'   samples = 300, burnin = 300, n_chains = 2, seed = 1
 #' )
 #' f2 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-#'   model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 1
+#'   model = "logistic", samples = 300, burnin = 300, n_chains = 2, seed = 1
 #' )
-#' ei_compare_table(list(`RxC-HMC` = f1, `Fast` = f2))
+#' ei_compare_table(list(Dirichlet = f1, Logistic = f2))
 #' @export
 ei_compare_table <- function(fits, digits = 1) {
   if (is.null(names(fits))) stop("`fits` must be a named list.", call. = FALSE)

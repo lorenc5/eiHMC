@@ -1,21 +1,22 @@
 Package: eiHMC
 Type: Package
 Title: Precinct-Level Bayesian R x C Ecological Inference with Hamiltonian Monte Carlo
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("Loren", "Collingwood", email = "lcollingwood@unm.edu", role = c("aut", "cre")))
-Description: Estimates racially polarized voting with a precinct-level Bayesian R x C
-    ecological inference model ('RxC-HMC') fit by Hamiltonian Monte Carlo in 'Stan'.
-    Each precinct receives its own estimate of every group's candidate support, as in
-    King's EI and 'eiPack', but racial groups are pooled toward each other and toward
-    the jurisdiction's observed level of support rather than toward an equal split
-    across candidates, and the unobserved cell counts are integrated out so that the
-    sampler converges in a standard run. The package also provides a fast collapsed
-    Dirichlet-multinomial model, convergence diagnostics, precinct estimate
-    extraction, group-gap (polarization) tests, deterministic bounds, prior
-    sensitivity checks, candidate lumping, a simulator, 'ggplot2' graphics, and output
-    in the formats used by 'eiCompare' and 'eiExpand' so results can be tabulated and
-    plotted alongside iterative EI, R x C (eiPack), and Goodman estimates.
+Description: Estimates racially polarized voting with precinct-level Bayesian R x C
+    ecological inference ('RxC-HMC') fit by Hamiltonian Monte Carlo in 'Stan'. Each
+    precinct receives its own estimate of every group's candidate support, as in King's
+    EI and 'eiPack'. The default model is the multinomial-Dirichlet model of 'eiPack'
+    with a uniform prior on each group's average support in place of 'eiPack''s
+    default prior, which pulls every group toward an equal split across candidates and
+    understates minority cohesion when the data are weak; a logistic-normal model that
+    pools groups toward each other is also available. The package also provides
+    convergence diagnostics, precinct estimate extraction, group-gap (polarization)
+    tests, deterministic bounds, prior sensitivity checks, candidate lumping, a
+    simulator, 'ggplot2' graphics, and output in the formats used by 'eiCompare' and
+    'eiExpand' so results can be tabulated and plotted alongside iterative EI, R x C
+    (eiPack), and Goodman estimates.
 License: GPL-3
 Encoding: UTF-8
 LazyData: true

@@ -1,12 +1,11 @@
 #' Precinct-level estimates by group and candidate
 #'
 #' Extracts each precinct's estimated support for each candidate by each group from a
-#' `model = "precinct"` or `model = "dirichlet"` fit, with posterior means and credible intervals, in long
+#' `ei_hmc()` fit, with posterior means and credible intervals, in long
 #' (tidy) form. This is the analogue of the precinct betas returned by
 #' `eiPack::ei.MD.bayes()` and of [eiCompare::extract_rxc_precinct()].
 #'
-#' @param object An object returned by [ei_hmc()] with `model = "precinct"` or `"dirichlet"` and
-#'   `precinct = TRUE`.
+#' @param object An object returned by [ei_hmc()] with `precinct = TRUE`.
 #' @param ci_size Width of the credible interval (defaults to the fit's).
 #' @param race,cand Optional subsets of groups and candidates to return.
 #' @param wide Logical. If `TRUE`, return one row per precinct with a column

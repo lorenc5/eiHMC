@@ -13,12 +13,10 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 
 
 RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_dir_mod();
-RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_fast_mod();
 RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_rxc_mod();
 
 static const R_CallMethodDef CallEntries[] = {
     {"_rcpp_module_boot_stan_fit4ei_hmc_dir_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_dir_mod, 0},
-    {"_rcpp_module_boot_stan_fit4ei_hmc_fast_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_fast_mod, 0},
     {"_rcpp_module_boot_stan_fit4ei_hmc_rxc_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_rxc_mod, 0},
     {NULL, NULL, 0}
 };

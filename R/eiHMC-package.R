@@ -15,9 +15,9 @@
 #'   which converges in a standard run and reports when it has not.
 #'
 #' Main functions:
-#' * [ei_hmc()]: fit the model (`model = "precinct"`, the logistic-normal RxC-HMC
-#'   model; `model = "dirichlet"`, a multinomial-Dirichlet model with a uniform prior on
-#'   average support; or `model = "fast"`, a collapsed Dirichlet-multinomial model). Returns an
+#' * [ei_hmc()]: fit the model (`model = "dirichlet"`, the default, a
+#'   multinomial-Dirichlet model with a uniform prior on average support; or
+#'   `model = "logistic"`, a logistic-normal model that pools groups toward each other). Returns an
 #'   `eiCompare`-style object.
 #' * [ei_hmc_diag()]: convergence diagnostics (R-hat, effective sample size,
 #'   divergences, tree depth, E-BFMI) with plain-language advice.

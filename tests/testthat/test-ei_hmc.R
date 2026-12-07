@@ -39,8 +39,12 @@ test_that("diagnostics and precinct estimates work", {
   expect_type(check_convergence(fit), "logical")
 })
 
-test_that("fast model fits and has no precinct draws", {
-  f <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "fast", samples = 300, burnin = 300, n_chains = 2, seed = 3))
+test_that("logistic model fits; 'precinct' is an alias; no precinct draws on request", {
+  expect_message(
+    f <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "precinct", samples = 300, burnin = 300, n_chains = 2, seed = 3, precinct = FALSE)),
+    "logistic"
+  )
+  expect_equal(f$type, "RxC-HMC (logistic)")
   expect_null(f$precinct_samples)
   expect_error(precinct_estimates(f), "No precinct draws")
 })
@@ -130,18 +134,18 @@ test_that("group shares off stop (or rescale on request); candidate shortfalls w
   expect_length(rep$warnings, 1)
 })
 
-test_that("estimates do not depend on the order of the candidates", {
+test_that("logistic-model estimates do not depend on the order of the candidates", {
   tr <- rbind(minority = c(a = .60, b = .25, c = .15), white = c(a = .20, b = .45, c = .35))
   s3 <- sim_rxc(n_precincts = 15, truth = tr, heterogeneity = "low", seed = 11)$data
-  fa <- suppressWarnings(ei_hmc(s3, c("a", "b", "c"), rc, "total", model = "fast", seed = 1, n_chains = 2, samples = 1500))
-  fb <- suppressWarnings(ei_hmc(s3, c("c", "a", "b"), rc, "total", model = "fast", seed = 1, n_chains = 2, samples = 1500))
+  fa <- suppressWarnings(ei_hmc(s3, c("a", "b", "c"), rc, "total", model = "logistic", seed = 1, n_chains = 2, samples = 1500, precinct = FALSE))
+  fb <- suppressWarnings(ei_hmc(s3, c("c", "a", "b"), rc, "total", model = "logistic", seed = 1, n_chains = 2, samples = 1500, precinct = FALSE))
   ea <- fa$estimates[order(fa$estimates$race, fa$estimates$cand), "mean"]
   eb <- fb$estimates[order(fb$estimates$race, fb$estimates$cand), "mean"]
   expect_lt(max(abs(ea - eb)), 0.02)
 })
 
-test_that("Dirichlet model fits, sums to one, and supports the downstream tools", {
-  fd <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "dirichlet", samples = 300, burnin = 300, n_chains = 2, seed = 5))
+test_that("the default is the Dirichlet model and it supports the downstream tools", {
+  fd <- fit
   expect_equal(fd$type, "RxC-HMC (Dirichlet)")
   expect_true(all(c("phi_conc", "kappa_shape", "kappa_rate", "alpha_floor") %in% names(fd$inputs$priors)))
   sums <- tapply(fd$estimates$mean, fd$estimates$race, sum)

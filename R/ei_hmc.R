@@ -1,10 +1,12 @@
 #' Precinct-level Bayesian R x C ecological inference (RxC-HMC)
 #'
-#' Estimates each racial group's support for each candidate with the RxC-HMC model:
-#' a precinct-level logistic-normal R x C model in which groups are pooled toward each
-#' other (and toward the jurisdiction's observed level of support) rather than toward
-#' an equal split across candidates, with cell counts integrated out and the posterior
-#' sampled by Hamiltonian Monte Carlo in Stan.
+#' Estimates each racial group's support for each candidate with a precinct-level
+#' Bayesian R x C model sampled by Hamiltonian Monte Carlo in Stan. The default model
+#' (`model = "dirichlet"`) is the multinomial-Dirichlet model of `eiPack` with a
+#' uniform prior on each group's average support in place of `eiPack`'s prior, which
+#' pulls every group toward an equal split across candidates and so understates
+#' minority cohesion when the data are weak. `model = "logistic"` fits a
+#' logistic-normal model whose prior pools groups toward each other.
 #'
 #' Inputs follow [eiCompare::ei_rxc()]: candidate and race columns are proportions
 #' within each precinct, and `totals_col` holds the number of voters (or ballots).
@@ -17,7 +19,8 @@
 #' write-ins, undervotes), the remainder is modeled as an extra choice,
 #' `other_choice`, which is reported separately (see `report_other`).
 #'
-#' **Model.** For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c},
+#' **Logistic model** (`model = "logistic"`). For precinct \eqn{j}, group \eqn{k} and
+#' candidate \eqn{c},
 #' \deqn{\eta_{jk} = \mu_k + s_k z_{jk},\; z_{jk} \sim N(0, I),\;
 #'   b_{jk} = \mathrm{softmax}(A \eta_{jk})}
 #' where \eqn{\eta_{jk}} has \eqn{C - 1} elements and \eqn{A} maps them onto the
@@ -35,7 +38,7 @@
 #' variance and does not impose the deterministic bounds as hard constraints. District
 #' support is the voter-weighted average of the precinct estimates.
 #'
-#' **Dirichlet model** (`model = "dirichlet"`). A multinomial-Dirichlet hierarchy in
+#' **Dirichlet model** (`model = "dirichlet"`, the default). A multinomial-Dirichlet hierarchy in
 #' mean/concentration form: group \eqn{k}'s average support
 #' \eqn{\phi_k \sim \mathrm{Dirichlet}(a, \ldots, a)} (default \eqn{a = 1}, uniform over all
 #' splits of the vote, so no pull toward an equal split across candidates), precinct
@@ -49,21 +52,16 @@
 #' hierarchy forms a funnel that the sampler cannot explore. The likelihood is the
 #' same multinomial approximation.
 #'
-#' With `model = "fast"`, group support is constant across precincts and precinct
-#' overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in
-#' about a second but returns no precinct estimates and is more vulnerable to
-#' contextual effects.
-#'
 #' @param data A data.frame of precinct-level data.
 #' @param cand_cols Character vector of candidate vote-share columns (proportions).
 #' @param race_cols Character vector of racial-group share columns (proportions
 #'   summing to one within each precinct). Put the reference group (usually white
 #'   voters) last if you will use [rpv_gap()] defaults.
 #' @param totals_col Name of the column with total voters (or ballots) per precinct.
-#' @param model `"precinct"` (default; the logistic-normal RxC-HMC model with
-#'   precinct estimates), `"dirichlet"` (multinomial-Dirichlet with a uniform prior on
-#'   average support; precinct estimates), or `"fast"` (collapsed
-#'   Dirichlet-multinomial, no precinct estimates).
+#' @param model `"dirichlet"` (default; multinomial-Dirichlet with a uniform prior on
+#'   average support) or `"logistic"` (logistic-normal with groups pooled toward each
+#'   other). Both give precinct estimates. `"precinct"`, the logistic model's name in
+#'   eiHMC 0.1, is accepted as an alias for `"logistic"`.
 #' @param name A label stored in the returned object.
 #' @param samples Post-warmup draws per chain.
 #' @param burnin Warmup iterations per chain.
@@ -74,8 +72,7 @@
 #' @param tau_sd Scale of each group's departure from the anchor, on the log-odds
 #'   scale (default 1). Smaller values pool groups more strongly.
 #' @param s_sd Prior scale of the precinct spread (half-normal; default 2).
-#'   `prior_mu_sd`, `tau_sd` and `s_sd` apply to `model = "precinct"` (and the first two
-#'   to `"fast"`).
+#'   `prior_mu_sd`, `tau_sd` and `s_sd` apply to `model = "logistic"`.
 #' @param phi_conc `model = "dirichlet"`: parameter of the symmetric Dirichlet prior on
 #'   each group's average support (default 1, uniform; `eiPack`'s default corresponds
 #'   to 4).
@@ -86,7 +83,7 @@
 #' @param adapt_delta Stan's `adapt_delta` (default 0.95; raise toward 0.99 if
 #'   divergences occur).
 #' @param max_treedepth Stan's `max_treedepth` (default 10).
-#' @param precinct Logical. Keep precinct-level draws (`model = "precinct"` only).
+#' @param precinct Logical. Keep precinct-level draws.
 #'   Set to `FALSE` to save memory with many precincts.
 #' @param report_other Logical. Include the residual `other_choice` in the
 #'   estimates when it is modeled (default `FALSE`).
@@ -104,7 +101,7 @@
 #'
 #' @return An object of class `c("eiHMC", "eiCompare")`: a list with
 #' \describe{
-#'   \item{type}{`"RxC-HMC"`, `"RxC-HMC (Dirichlet)"` or `"RxC-HMC (fast)"`.}
+#'   \item{type}{`"RxC-HMC (Dirichlet)"` or `"RxC-HMC (logistic)"`.}
 #'   \item{estimates}{data.frame with `cand`, `race`, `mean`, `sd`, `ci_lower`,
 #'     `ci_upper` (the layout of [eiCompare::ei_rxc()]).}
 #'   \item{district_samples}{data.frame of posterior draws of district support,
@@ -149,7 +146,7 @@ ei_hmc <- function(data,
                    cand_cols,
                    race_cols,
                    totals_col,
-                   model = c("precinct", "dirichlet", "fast"),
+                   model = c("dirichlet", "logistic", "precinct"),
                    name = "",
                    samples = 500,
                    burnin = 500,
@@ -175,6 +172,10 @@ ei_hmc <- function(data,
                    n_cores = NULL,
                    ...) {
   model <- match.arg(model)
+  if (model == "precinct") {
+    message("model = \"precinct\" is now called model = \"logistic\".")
+    model <- "logistic"
+  }
   check_hmc_args(data, cand_cols, race_cols, totals_col, ci_size, rescale = rescale)
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1)
   cores <- if (par_compute) {
@@ -190,23 +191,22 @@ ei_hmc <- function(data,
     prior_mu_sd = prior_mu_sd, tau_sd = tau_sd
   )
   if (is.null(kappa_shape)) kappa_shape <- 4 * C
-  if (model == "precinct") sdata$s_sd <- s_sd
+  if (model == "logistic") sdata$s_sd <- s_sd
   if (model == "dirichlet") {
     sdata <- list(
       J = nrow(inp$y), K = K, C = C, N = inp$N, y = inp$y, phi_conc = phi_conc,
       kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor
     )
   }
-  has_prec <- model %in% c("precinct", "dirichlet")
-  hyper <- switch(model, precinct = c("mu", "s"), dirichlet = c("phi", "kappa"), fast = "phi")
-  pars <- c("beta", if (has_prec && precinct) "b", hyper)
+  hyper <- if (model == "logistic") c("mu", "s") else c("phi", "kappa")
+  pars <- c("beta", if (precinct) "b", hyper)
   # convergence is judged on the hyperparameters and log density as well as district support
   diag_pars <- c("beta", hyper, "lp__")
   if (verbose) message("Fitting RxC-HMC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
   t0 <- Sys.time()
   stan_warn <- character()
   fit <- withCallingHandlers(rstan::sampling(
-    switch(model, precinct = stanmodels$ei_hmc_rxc, dirichlet = stanmodels$ei_hmc_dir, fast = stanmodels$ei_hmc_fast),
+    if (model == "logistic") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_dir,
     data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
     warmup = burnin, seed = seed, cores = cores, refresh = 0,
     control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth), ...
@@ -226,12 +226,12 @@ ei_hmc <- function(data,
   }))
   est <- summarize_draws(draws, rep(choices[keep_c], each = K), rep(race_cols, length(keep_c)), ci_size)
   psamp <- NULL
-  if (has_prec && precinct) {
+  if (precinct) {
     psamp <- rstan::extract(fit, pars = "b")$b # draws x J x K x C
     dimnames(psamp) <- list(NULL, inp$precinct_id, race_cols, choices)
   }
   out <- list(
-    type = switch(model, precinct = "RxC-HMC", dirichlet = "RxC-HMC (Dirichlet)", fast = "RxC-HMC (fast)"),
+    type = if (model == "logistic") "RxC-HMC (logistic)" else "RxC-HMC (Dirichlet)",
     estimates = est,
     district_samples = as.data.frame(draws),
     precinct_samples = psamp,

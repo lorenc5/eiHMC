@@ -9,7 +9,7 @@ ei_hmc(
   cand_cols,
   race_cols,
   totals_col,
-  model = c("precinct", "dirichlet", "fast"),
+  model = c("dirichlet", "logistic", "precinct"),
   name = "",
   samples = 500,
   burnin = 500,
@@ -47,10 +47,10 @@ voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 
 \item{totals_col}{Name of the column with total voters (or ballots) per precinct.}
 
-\item{model}{\code{"precinct"} (default; the logistic-normal RxC-HMC model with
-precinct estimates), \code{"dirichlet"} (multinomial-Dirichlet with a uniform prior on
-average support; precinct estimates), or \code{"fast"} (collapsed
-Dirichlet-multinomial, no precinct estimates).}
+\item{model}{\code{"dirichlet"} (default; multinomial-Dirichlet with a uniform prior on
+average support) or \code{"logistic"} (logistic-normal with groups pooled toward each
+other). Both give precinct estimates. \code{"precinct"}, the logistic model's name in
+eiHMC 0.1, is accepted as an alias for \code{"logistic"}.}
 
 \item{name}{A label stored in the returned object.}
 
@@ -70,8 +70,7 @@ Dirichlet-multinomial, no precinct estimates).}
 scale (default 1). Smaller values pool groups more strongly.}
 
 \item{s_sd}{Prior scale of the precinct spread (half-normal; default 2).
-\code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply to \code{model = "precinct"} (and the first two
-to \code{"fast"}).}
+\code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply to \code{model = "logistic"}.}
 
 \item{phi_conc}{\code{model = "dirichlet"}: parameter of the symmetric Dirichlet prior on
 each group's average support (default 1, uniform; \code{eiPack}'s default corresponds
@@ -88,7 +87,7 @@ divergences occur).}
 
 \item{max_treedepth}{Stan's \code{max_treedepth} (default 10).}
 
-\item{precinct}{Logical. Keep precinct-level draws (\code{model = "precinct"} only).
+\item{precinct}{Logical. Keep precinct-level draws.
 Set to \code{FALSE} to save memory with many precincts.}
 
 \item{report_other}{Logical. Include the residual \code{other_choice} in the
@@ -115,7 +114,7 @@ and at most 2 during \verb{R CMD check}).}
 \value{
 An object of class \code{c("eiHMC", "eiCompare")}: a list with
 \describe{
-\item{type}{\code{"RxC-HMC"}, \code{"RxC-HMC (Dirichlet)"} or \code{"RxC-HMC (fast)"}.}
+\item{type}{\code{"RxC-HMC (Dirichlet)"} or \code{"RxC-HMC (logistic)"}.}
 \item{estimates}{data.frame with \code{cand}, \code{race}, \code{mean}, \code{sd}, \code{ci_lower},
 \code{ci_upper} (the layout of \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}).}
 \item{district_samples}{data.frame of posterior draws of district support,
@@ -133,11 +132,13 @@ precinct spreads \code{s} and the log density.}
 }
 }
 \description{
-Estimates each racial group's support for each candidate with the RxC-HMC model:
-a precinct-level logistic-normal R x C model in which groups are pooled toward each
-other (and toward the jurisdiction's observed level of support) rather than toward
-an equal split across candidates, with cell counts integrated out and the posterior
-sampled by Hamiltonian Monte Carlo in Stan.
+Estimates each racial group's support for each candidate with a precinct-level
+Bayesian R x C model sampled by Hamiltonian Monte Carlo in Stan. The default model
+(\code{model = "dirichlet"}) is the multinomial-Dirichlet model of \code{eiPack} with a
+uniform prior on each group's average support in place of \code{eiPack}'s prior, which
+pulls every group toward an equal split across candidates and so understates
+minority cohesion when the data are weak. \code{model = "logistic"} fits a
+logistic-normal model whose prior pools groups toward each other.
 }
 \details{
 Inputs follow \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}: candidate and race columns are proportions
@@ -151,7 +152,8 @@ If the candidate shares sum to less than one in some precincts (other candidates
 write-ins, undervotes), the remainder is modeled as an extra choice,
 \code{other_choice}, which is reported separately (see \code{report_other}).
 
-\strong{Model.} For precinct \eqn{j}, group \eqn{k} and candidate \eqn{c},
+\strong{Logistic model} (\code{model = "logistic"}). For precinct \eqn{j}, group \eqn{k} and
+candidate \eqn{c},
 \deqn{\eta_{jk} = \mu_k + s_k z_{jk},\; z_{jk} \sim N(0, I),\;
   b_{jk} = \mathrm{softmax}(A \eta_{jk})}
 where \eqn{\eta_{jk}} has \eqn{C - 1} elements and \eqn{A} maps them onto the
@@ -169,7 +171,7 @@ independent group-specific multinomials; Wakefield 2004): it has somewhat larger
 variance and does not impose the deterministic bounds as hard constraints. District
 support is the voter-weighted average of the precinct estimates.
 
-\strong{Dirichlet model} (\code{model = "dirichlet"}). A multinomial-Dirichlet hierarchy in
+\strong{Dirichlet model} (\code{model = "dirichlet"}, the default). A multinomial-Dirichlet hierarchy in
 mean/concentration form: group \eqn{k}'s average support
 \eqn{\phi_k \sim \mathrm{Dirichlet}(a, \ldots, a)} (default \eqn{a = 1}, uniform over all
 splits of the vote, so no pull toward an equal split across candidates), precinct
@@ -182,11 +184,6 @@ logistic-normal of its log-gamma form (mean \eqn{\psi(\alpha_c)}, variance
 \eqn{\psi'(\alpha_c)}), sampled with non-centered standard normals; the exact
 hierarchy forms a funnel that the sampler cannot explore. The likelihood is the
 same multinomial approximation.
-
-With \code{model = "fast"}, group support is constant across precincts and precinct
-overdispersion is absorbed by a Dirichlet-multinomial likelihood; this fits in
-about a second but returns no precinct estimates and is more vulnerable to
-contextual effects.
 }
 \examples{
 data(toy_rxc)

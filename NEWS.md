@@ -1,0 +1,23 @@
+# eiHMC 0.2.0
+
+* New default model, `model = "dirichlet"`: the multinomial-Dirichlet model of
+  `eiPack` with a Dirichlet(1, ..., 1) prior on each group's average support instead
+  of `eiPack`'s Dirichlet(4, ..., 4), which pulls every group toward an equal split
+  across candidates. Precinct Dirichlets are sampled through a matched logistic-normal
+  representation (with a smooth floor, `alpha_floor`) because the exact hierarchy is
+  a funnel the sampler cannot explore. New arguments `phi_conc`, `kappa_shape`,
+  `kappa_rate`, `alpha_floor`.
+* The logistic-normal model is now `model = "logistic"` (`"precinct"` still works,
+  with a message). Its candidate log-odds now use an exchangeable (sum-to-zero)
+  coding, so estimates no longer depend on the order of `cand_cols`.
+* Removed `model = "fast"`.
+* Convergence checks cover the hyperparameters and log density as well as district
+  support, use one effective-sample-size threshold (100 per chain), and Stan's own
+  warnings are kept in `stan_warnings` instead of being suppressed.
+* Candidate remainders above 0.5% of a precinct are modeled as `other_choice` instead
+  of being added to the largest candidate.
+* `prior_sensitivity()` chooses a default grid for the fitted model.
+
+# eiHMC 0.1.0
+
+* First version.
