@@ -12,7 +12,9 @@ sim_rxc(
   group_means = NULL,
   kappa = 50,
   voters = c(200, 800),
-  seed = NULL
+  seed = NULL,
+  max_share = NULL,
+  profile = c("spread", "outlier")
 )
 }
 \arguments{
@@ -24,7 +26,7 @@ contest (minority 80/20, white 25/75).}
 
 \item{heterogeneity}{For two groups: \code{"high"} or \code{"low"} variation in minority
 share across precincts. For more groups, the Dirichlet concentration of group
-shares (\code{"high"} = 3, \code{"low"} = 15).}
+shares (\code{"high"} = 3, \code{"low"} = 15). Ignored when \code{max_share} is given.}
 
 \item{group_means}{Average group shares (for three or more groups).}
 
@@ -33,6 +35,15 @@ shares (\code{"high"} = 3, \code{"low"} = 15).}
 \item{voters}{Range of voters per precinct.}
 
 \item{seed}{Optional random seed.}
+
+\item{max_share}{Two groups only: the minority share of the most-minority
+precinct. When given, precinct minority shares follow \code{profile} instead of a
+Beta distribution, as in the design of Collingwood, Oskooii, Barreto and Gross,
+and each group's voters are the rounded share times the precinct's voters.}
+
+\item{profile}{With \code{max_share}: \code{"spread"} (shares spread between near 0 and
+\code{max_share}, so several precincts are near the maximum) or \code{"outlier"} (one
+precinct at \code{max_share}, the rest spread up to \code{max_share / 2}).}
 }
 \value{
 A list with \code{data} (ready for \code{\link[=ei_hmc]{ei_hmc()}}: candidate and group shares and
@@ -52,4 +63,8 @@ group's true support, and multinomial votes. Returns the realized
 sim <- sim_rxc(n_precincts = 20, heterogeneity = "low", seed = 1)
 head(sim$data)
 sim$truth
+
+# most-minority precinct 45\% minority, several precincts near it
+sim2 <- sim_rxc(n_precincts = 25, max_share = 0.45, profile = "spread", seed = 1)
+max(sim2$data$minority)
 }

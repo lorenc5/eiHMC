@@ -156,3 +156,14 @@ test_that("the default is the Dirichlet model and it supports the downstream too
   expect_s3_class(ei_hmc_diag(fd), "ei_hmc_diag")
   expect_type(rpv_gap(fd)$polarized, "logical")
 })
+
+test_that("sim_rxc max_share sets the most-minority precinct", {
+  s <- sim_rxc(n_precincts = 25, max_share = 0.45, profile = "spread", seed = 3)
+  expect_equal(max(s$data$minority), 0.45, tolerance = 0.01)
+  expect_equal(rowSums(s$data[, c("minority", "white")]), rep(1, 25))
+  o <- sim_rxc(n_precincts = 25, max_share = 0.55, profile = "outlier", seed = 3)
+  sh <- sort(o$data$minority, decreasing = TRUE)
+  expect_equal(sh[1], 0.55, tolerance = 0.01)
+  expect_lte(sh[2], 0.55 / 2 + 0.01)
+  expect_error(sim_rxc(10, truth = rbind(a = c(.5, .5), b = c(.5, .5), c = c(.5, .5)), max_share = .4), "two groups")
+})

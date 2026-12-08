@@ -167,7 +167,14 @@ ei_homogeneous <- function(data, cand_cols, race_cols, totals_col, threshold = 0
 #'   contest (minority 80/20, white 25/75).
 #' @param heterogeneity For two groups: `"high"` or `"low"` variation in minority
 #'   share across precincts. For more groups, the Dirichlet concentration of group
-#'   shares (`"high"` = 3, `"low"` = 15).
+#'   shares (`"high"` = 3, `"low"` = 15). Ignored when `max_share` is given.
+#' @param max_share Two groups only: the minority share of the most-minority
+#'   precinct. When given, precinct minority shares follow `profile` instead of a
+#'   Beta distribution, as in the design of Collingwood, Oskooii, Barreto and Gross,
+#'   and each group's voters are the rounded share times the precinct's voters.
+#' @param profile With `max_share`: `"spread"` (shares spread between near 0 and
+#'   `max_share`, so several precincts are near the maximum) or `"outlier"` (one
+#'   precinct at `max_share`, the rest spread up to `max_share / 2`).
 #' @param group_means Average group shares (for three or more groups).
 #' @param kappa Precinct concentration of support around the truth (default 50).
 #' @param voters Range of voters per precinct.
@@ -179,12 +186,17 @@ ei_homogeneous <- function(data, cand_cols, race_cols, totals_col, threshold = 0
 #' sim <- sim_rxc(n_precincts = 20, heterogeneity = "low", seed = 1)
 #' head(sim$data)
 #' sim$truth
+#'
+#' # most-minority precinct 45% minority, several precincts near it
+#' sim2 <- sim_rxc(n_precincts = 25, max_share = 0.45, profile = "spread", seed = 1)
+#' max(sim2$data$minority)
 #' @export
 sim_rxc <- function(n_precincts = 25,
                     truth = rbind(minority = c(cand_a = 0.80, cand_b = 0.20), white = c(cand_a = 0.25, cand_b = 0.75)),
                     heterogeneity = c("high", "low"), group_means = NULL, kappa = 50,
-                    voters = c(200, 800), seed = NULL) {
+                    voters = c(200, 800), seed = NULL, max_share = NULL, profile = c("spread", "outlier")) {
   heterogeneity <- match.arg(heterogeneity)
+  profile <- match.arg(profile)
   if (!is.null(seed)) set.seed(seed)
   if (is.null(rownames(truth))) rownames(truth) <- paste0("group", seq_len(nrow(truth)))
   if (is.null(colnames(truth))) colnames(truth) <- paste0("cand_", letters[seq_len(ncol(truth))])
@@ -195,7 +207,19 @@ sim_rxc <- function(n_precincts = 25,
     g / sum(g)
   }
   tot <- round(stats::runif(n_precincts, voters[1], voters[2]))
-  if (K == 2) {
+  if (!is.null(max_share)) {
+    if (K != 2) stop("`max_share` requires two groups.", call. = FALSE)
+    if (max_share <= 0 || max_share >= 1) stop("`max_share` must be between 0 and 1.", call. = FALSE)
+    u <- stats::runif(n_precincts, 0.02, 1)
+    if (profile == "spread") {
+      x <- max_share * u / max(u)
+    } else {
+      x <- (max_share / 2) * u / max(u)
+      x[which.max(u)] <- max_share
+    }
+    n1 <- pmax(1, round(tot * x))
+    Nk <- cbind(n1, tot - n1)
+  } else if (K == 2) {
     x <- if (heterogeneity == "high") stats::rbeta(n_precincts, 2, 5) else stats::rbeta(n_precincts, 8, 25)
     sh <- cbind(x, 1 - x)
   } else {
@@ -203,7 +227,9 @@ sim_rxc <- function(n_precincts = 25,
     a <- if (heterogeneity == "high") 3 else 15
     sh <- t(replicate(n_precincts, rdir(a * gm)))
   }
-  Nk <- t(vapply(seq_len(n_precincts), function(j) stats::rmultinom(1, tot[j], sh[j, ])[, 1], numeric(K)))
+  if (is.null(max_share)) {
+    Nk <- t(vapply(seq_len(n_precincts), function(j) stats::rmultinom(1, tot[j], sh[j, ])[, 1], numeric(K)))
+  }
   V <- array(0, c(n_precincts, K, C))
   for (j in seq_len(n_precincts)) {
     for (k in seq_len(K)) {

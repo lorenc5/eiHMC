@@ -1,7 +1,7 @@
 Package: eiHMC
 Type: Package
 Title: Precinct-Level Bayesian R x C Ecological Inference with Hamiltonian Monte Carlo
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: c(
     person("Loren", "Collingwood", email = "lcollingwood@unm.edu", role = c("aut", "cre")))
 Description: Estimates racially polarized voting with precinct-level Bayesian R x C

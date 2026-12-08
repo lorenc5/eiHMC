@@ -1,3 +1,11 @@
+# eiHMC 0.2.1
+
+* `sim_rxc()` gains `max_share` and `profile`: for two groups, precinct minority
+  shares can be set by the share of the most-minority precinct, either spread
+  between near 0 and the maximum (`"spread"`) or with one precinct at the maximum
+  and the rest up to half of it (`"outlier"`). This is the design used to calibrate
+  RPV methods by minority concentration.
+
 # eiHMC 0.2.0
 
 * New default model, `model = "dirichlet"`: the multinomial-Dirichlet model of
