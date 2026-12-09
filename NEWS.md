@@ -5,6 +5,8 @@
   between near 0 and the maximum (`"spread"`) or with one precinct at the maximum
   and the rest up to half of it (`"outlier"`). This is the design used to calibrate
   RPV methods by minority concentration.
+* `ramapo2017` now has three groups: Black, white, and other (Latino voters are
+  combined with the other category).
 
 # eiHMC 0.2.0
 

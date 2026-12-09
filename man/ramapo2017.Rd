@@ -5,12 +5,13 @@
 \alias{ramapo2017}
 \title{East Ramapo school board election, 2017}
 \format{
-A data.frame with 30 rows and 14 columns:
+A data.frame with 30 rows and 13 columns:
 \describe{
 \item{seat}{Board seat (1, 2, 3).}
 \item{precinct, name}{Precinct number and name.}
 \item{total}{Ballots cast in the seat's contest.}
-\item{white, black, latino, other}{Group shares of the precinct's voters (BISG).}
+\item{white, black, other}{Group shares of the precinct's voters (BISG). \code{other}
+combines Latino, Asian and all other voters.}
 \item{manigo, berkowitz}{Seat 1 vote shares.}
 \item{goodwin, grossman}{Seat 2 vote shares.}
 \item{freilich, dosreis}{Seat 3 vote shares.}
@@ -29,7 +30,8 @@ precinct's actual voters, estimated with Bayesian Improved Surname Geocoding
 (BISG; \code{wru}, block level) on the 2017 voter file. East Ramapo has only 10 polling
 precincts, the setting in which precinct-based ecological inference struggles.
 Rows are precinct-by-seat; candidate columns are \code{NA} for seats in which the
-candidate did not run. (The same data ship with the \code{eiNominate} package.)
+candidate did not run. (The same data ship with the \code{eiNominate} package; here
+Latino voters are combined with other voters.)
 }
 \examples{
 data(ramapo2017)

@@ -42,7 +42,7 @@ seat2 <- subset(ramapo2017, seat == 2)
 
 fit <- ei_hmc(seat2,
   cand_cols = c("goodwin", "grossman"),
-  race_cols = c("black", "latino", "other", "white"),
+  race_cols = c("black", "other", "white"),
   totals_col = "total", seed = 2017)
 
 fit                                  # district estimates (eiCompare layout)
@@ -61,7 +61,7 @@ hmc_rpvDF(fit, contest = "Seat 2")   # for eiExpand::rpv_plot()
 
 ```r
 labs_cand <- c(goodwin = "Goodwin", grossman = "Grossman")
-labs_race <- c(black = "Black", latino = "Latino", other = "Other", white = "White")
+labs_race <- c(black = "Black", other = "Other", white = "White")
 
 # one fit -> eiExpand plot
 rpv <- hmc_rpvDF(fit, contest = "School Board Seat 2", year = 2017,
@@ -70,7 +70,7 @@ eiExpand::rpv_plot(rpv[rpv$Voter_Race %in% c("Black", "White"), ], includeErrorB
 
 # compare methods side by side (eiPack needs shares that sum exactly to 1)
 library(eiCompare)
-cc <- c("goodwin", "grossman"); rc <- c("black", "latino", "other", "white")
+cc <- c("goodwin", "grossman"); rc <- c("black", "other", "white")
 s2 <- seat2
 s2[, cc] <- s2[, cc] / rowSums(s2[, cc])
 s2[, rc] <- s2[, rc] / rowSums(s2[, rc])

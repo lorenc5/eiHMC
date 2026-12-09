@@ -68,8 +68,7 @@ try(check_ei_data(off, c("cand_a", "cand_b"), c("minority", "white"), "total"))
 
 ## A small, hard case: East Ramapo, 2017
 
-East Ramapo has only 10 polling places, and Black and Latino voters live in the same
-precincts. We estimate Seat 2 (Goodwin vs. Grossman) with four groups. Put the
+East Ramapo has only 10 polling places, and its most-Black precinct is about 55% Black. We estimate Seat 2 (Goodwin vs. Grossman) with three groups (Black, other, white). Put the
 reference group (white voters) last.
 
 ```{r}
@@ -78,7 +77,7 @@ seat2 <- subset(ramapo2017, seat == 2)
 fit <- ei_hmc(
   data = seat2,
   cand_cols = c("goodwin", "grossman"),
-  race_cols = c("black", "latino", "other", "white"),
+  race_cols = c("black", "other", "white"),
   totals_col = "total",
   name = "East Ramapo 2017, Seat 2",
   seed = 2017
@@ -99,7 +98,7 @@ ei_hmc_diag(fit)
 group, for each candidate:
 
 ```{r}
-rpv_gap(fit, group = c("black", "latino"))
+rpv_gap(fit, group = "black")
 ```
 
 ```{r}
@@ -110,7 +109,7 @@ plot_gap(fit, cand = "goodwin", group = "black")
 
 ```{r}
 plot_estimates(fit,
-  race_labels = c(black = "Black", latino = "Latino", other = "Other", white = "White"),
+  race_labels = c(black = "Black", other = "Other", white = "White"),
   cand_labels = c(goodwin = "Goodwin", grossman = "Grossman")
 )
 ```
@@ -132,8 +131,8 @@ plot_precinct(fit, race = "black", cand = "goodwin")
 Two model-free checks that courts often ask for:
 
 ```{r}
-ei_bounds(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total")$district
-ei_homogeneous(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total", threshold = 0.5)
+ei_bounds(seat2, c("goodwin", "grossman"), c("black", "other", "white"), "total")$district
+ei_homogeneous(seat2, c("goodwin", "grossman"), c("black", "other", "white"), "total", threshold = 0.5)
 ```
 
 ## Plotting with eiExpand
@@ -145,7 +144,7 @@ groups, and the group that gives each candidate the most support.
 
 ```{r}
 labs_cand <- c(goodwin = "Goodwin", grossman = "Grossman")
-labs_race <- c(black = "Black", latino = "Latino", other = "Other", white = "White")
+labs_race <- c(black = "Black", other = "Other", white = "White")
 rpv <- hmc_rpvDF(fit,
   contest = "School Board Seat 2", year = 2017,
   jurisdiction = "East Ramapo CSD", election_type = "General",
@@ -169,7 +168,7 @@ seats <- list(
 )
 rpv_all <- do.call(rbind, lapply(seq_along(seats), function(s) {
   cn <- seats[[s]]
-  f <- ei_hmc(subset(ramapo2017, seat == s), cn, c("black", "latino", "other", "white"), "total",
+  f <- ei_hmc(subset(ramapo2017, seat == s), cn, c("black", "other", "white"), "total",
     n_chains = 2, seed = s
   )
   hmc_rpvDF(f,
@@ -208,7 +207,7 @@ write-ins):
 library(eiCompare)
 s2 <- seat2
 cc <- c("goodwin", "grossman")
-rc <- c("black", "latino", "other", "white")
+rc <- c("black", "other", "white")
 s2[, cc] <- s2[, cc] / rowSums(s2[, cc])
 s2[, rc] <- s2[, rc] / rowSums(s2[, rc])
 
@@ -240,7 +239,7 @@ zero, so it is the more conservative choice. Comparing the two is a quick check 
 how much a conclusion depends on the model.
 
 ```{r}
-logit_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "latino", "other", "white"), "total",
+logit_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "other", "white"), "total",
   model = "logistic", seed = 2017, precinct = FALSE
 )
 ei_compare_table(list(Dirichlet = fit, Logistic = logit_fit))

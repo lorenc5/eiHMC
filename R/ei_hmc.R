@@ -129,11 +129,11 @@
 #' toy_rxc$truth
 #'
 #' \donttest{
-#' # East Ramapo 2017, Seat 2 (Goodwin vs. Grossman): 10 precincts, four groups
+#' # East Ramapo 2017, Seat 2 (Goodwin vs. Grossman): 10 precincts, three groups (Black, other, white)
 #' data(ramapo2017)
 #' seat2 <- subset(ramapo2017, seat == 2)
 #' fit_er <- ei_hmc(seat2, c("goodwin", "grossman"),
-#'   c("black", "latino", "other", "white"), "total",
+#'   c("black", "other", "white"), "total",
 #'   seed = 2017
 #' )
 #' fit_er

@@ -6,14 +6,16 @@
 #' (BISG; `wru`, block level) on the 2017 voter file. East Ramapo has only 10 polling
 #' precincts, the setting in which precinct-based ecological inference struggles.
 #' Rows are precinct-by-seat; candidate columns are `NA` for seats in which the
-#' candidate did not run. (The same data ship with the `eiNominate` package.)
+#' candidate did not run. (The same data ship with the `eiNominate` package; here
+#' Latino voters are combined with other voters.)
 #'
-#' @format A data.frame with 30 rows and 14 columns:
+#' @format A data.frame with 30 rows and 13 columns:
 #' \describe{
 #'   \item{seat}{Board seat (1, 2, 3).}
 #'   \item{precinct, name}{Precinct number and name.}
 #'   \item{total}{Ballots cast in the seat's contest.}
-#'   \item{white, black, latino, other}{Group shares of the precinct's voters (BISG).}
+#'   \item{white, black, other}{Group shares of the precinct's voters (BISG). `other`
+#'     combines Latino, Asian and all other voters.}
 #'   \item{manigo, berkowitz}{Seat 1 vote shares.}
 #'   \item{goodwin, grossman}{Seat 2 vote shares.}
 #'   \item{freilich, dosreis}{Seat 3 vote shares.}
