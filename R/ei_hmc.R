@@ -74,10 +74,14 @@
 #' @param s_sd Prior scale of the precinct spread (half-normal; default 2).
 #'   `prior_mu_sd`, `tau_sd` and `s_sd` apply to `model = "logistic"`.
 #' @param phi_conc `model = "dirichlet"`: parameter of the symmetric Dirichlet prior on
-#'   each group's average support (default 1, uniform; `eiPack`'s default corresponds
-#'   to 4).
+#'   each group's average support (default 1, uniform). `eiPack`'s independent
+#'   Gamma(4, 2) priors on the precinct Dirichlet parameters imply a Dirichlet(4) prior on
+#'   average support and a Gamma(4C, 2) prior on the concentration, so `phi_conc = 4`
+#'   matches `eiPack` on average support and `phi_conc = 4, kappa_rate = 2` matches its
+#'   whole prior.
 #' @param kappa_shape,kappa_rate `model = "dirichlet"`: Gamma prior on each group's
-#'   precinct concentration (defaults: shape `4 * C`, rate 0.5; mean `8 * C`).
+#'   precinct concentration (defaults: shape `4 * C`, rate 0.5; mean `8 * C`). `eiPack`'s
+#'   default implies rate 2 (mean `2 * C`), which favors more variation across precincts.
 #' @param alpha_floor `model = "dirichlet"`: smooth lower limit on the precinct
 #'   Dirichlet parameters (default 0.5).
 #' @param adapt_delta Stan's `adapt_delta` (default 0.95; raise toward 0.99 if

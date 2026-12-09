@@ -73,11 +73,15 @@ scale (default 1). Smaller values pool groups more strongly.}
 \code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply to \code{model = "logistic"}.}
 
 \item{phi_conc}{\code{model = "dirichlet"}: parameter of the symmetric Dirichlet prior on
-each group's average support (default 1, uniform; \code{eiPack}'s default corresponds
-to 4).}
+each group's average support (default 1, uniform). \code{eiPack}'s independent
+Gamma(4, 2) priors on the precinct Dirichlet parameters imply a Dirichlet(4) prior on
+average support and a Gamma(4C, 2) prior on the concentration, so \code{phi_conc = 4}
+matches \code{eiPack} on average support and \verb{phi_conc = 4, kappa_rate = 2} matches its
+whole prior.}
 
 \item{kappa_shape, kappa_rate}{\code{model = "dirichlet"}: Gamma prior on each group's
-precinct concentration (defaults: shape \code{4 * C}, rate 0.5; mean \code{8 * C}).}
+precinct concentration (defaults: shape \code{4 * C}, rate 0.5; mean \code{8 * C}). \code{eiPack}'s
+default implies rate 2 (mean \code{2 * C}), which favors more variation across precincts.}
 
 \item{alpha_floor}{\code{model = "dirichlet"}: smooth lower limit on the precinct
 Dirichlet parameters (default 0.5).}
