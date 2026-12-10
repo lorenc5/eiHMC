@@ -165,5 +165,19 @@ test_that("sim_rxc max_share sets the most-minority precinct", {
   sh <- sort(o$data$minority, decreasing = TRUE)
   expect_equal(sh[1], 0.55, tolerance = 0.01)
   expect_lte(sh[2], 0.55 / 2 + 0.01)
-  expect_error(sim_rxc(10, truth = rbind(a = c(.5, .5), b = c(.5, .5), c = c(.5, .5)), max_share = .4), "two groups")
+  expect_error(sim_rxc(10, truth = rbind(a = c(.5, .5), b = c(.5, .5), c = c(.5, .5), d = c(.5, .5)), max_share = .4),
+               "two or three groups")
+})
+
+test_that("sim_rxc max_share works with three groups", {
+  th <- rbind(m = c(a = .65, b = .20, c = .15), m2 = c(.335, .41, .255), w = c(.20, .50, .30))
+  s <- sim_rxc(n_precincts = 25, truth = th, max_share = 0.45, seed = 4)
+  expect_equal(max(s$data$m), 0.45, tolerance = 0.01)
+  expect_true(all(s$data$m2 >= 0 & s$data$m2 <= 0.30 + 0.01))
+  expect_true(all(s$data$m + s$data$m2 <= 0.95 + 0.01))
+  expect_equal(rowSums(s$data[, c("m", "m2", "w")]), rep(1, 25))
+  expect_equal(dim(s$truth), c(3, 3))
+  expect_equal(unname(rowSums(s$truth)), rep(1, 3))
+  # two-group draws are unchanged by the three-group option
+  expect_identical(sim_rxc(12, max_share = .35, seed = 9), sim_rxc(12, max_share = .35, seed = 9, second_share = c(0, .5)))
 })

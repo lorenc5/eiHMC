@@ -14,7 +14,8 @@ sim_rxc(
   voters = c(200, 800),
   seed = NULL,
   max_share = NULL,
-  profile = c("spread", "outlier")
+  profile = c("spread", "outlier"),
+  second_share = c(0, 0.3)
 )
 }
 \arguments{
@@ -36,14 +37,21 @@ shares (\code{"high"} = 3, \code{"low"} = 15). Ignored when \code{max_share} is 
 
 \item{seed}{Optional random seed.}
 
-\item{max_share}{Two groups only: the minority share of the most-minority
-precinct. When given, precinct minority shares follow \code{profile} instead of a
-Beta distribution, as in the design of Collingwood, Oskooii, Barreto and Gross,
-and each group's voters are the rounded share times the precinct's voters.}
+\item{max_share}{Two or three groups: the share of the first group (the first
+row of \code{truth}) in the precinct where it is largest. When given, the first
+group's precinct shares follow \code{profile} instead of a Beta distribution, as in
+the design of Collingwood, Oskooii, Barreto and Gross, and each group's voters
+are the rounded share times the precinct's voters. With three groups, the second
+group's share in each precinct is drawn uniformly from \code{second_share} (capped
+so the first two groups are at most 95\% of the precinct), and the last group
+(row three) is the remainder.}
 
 \item{profile}{With \code{max_share}: \code{"spread"} (shares spread between near 0 and
 \code{max_share}, so several precincts are near the maximum) or \code{"outlier"} (one
 precinct at \code{max_share}, the rest spread up to \code{max_share / 2}).}
+
+\item{second_share}{With \code{max_share} and three groups: the range of the second
+group's share in each precinct (default 0 to 0.30).}
 }
 \value{
 A list with \code{data} (ready for \code{\link[=ei_hmc]{ei_hmc()}}: candidate and group shares and
@@ -67,4 +75,12 @@ sim$truth
 # most-minority precinct 45\% minority, several precincts near it
 sim2 <- sim_rxc(n_precincts = 25, max_share = 0.45, profile = "spread", seed = 1)
 max(sim2$data$minority)
+
+# three groups and three candidates: a second minority group (0-30\% of each
+# precinct) whose support is a 30/70 blend of the first minority's and white voters'
+th <- rbind(minority = c(0.65, 0.20, 0.15), white = c(0.20, 0.50, 0.30))
+th3 <- rbind(th["minority", ], 0.3 * th["minority", ] + 0.7 * th["white", ], th["white", ])
+dimnames(th3) <- list(c("minority", "minority2", "white"), c("cand_a", "cand_b", "cand_c"))
+sim3 <- sim_rxc(n_precincts = 25, truth = th3, max_share = 0.45, seed = 1)
+sim3$truth
 }
