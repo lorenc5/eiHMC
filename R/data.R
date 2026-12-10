@@ -1,3 +1,26 @@
+#' Corona city council election, 2014
+#'
+#' Precinct-level returns for the November 2014 city council election in Corona,
+#' California, in which voters chose one of six candidates, with the Hispanic, Asian
+#' and white shares of each precinct's voters. Every candidate received more than 10
+#' percent of the vote citywide. The most-Hispanic precinct is 67 percent Hispanic,
+#' and no precinct is more than 14 percent Asian, so the returns say much less about
+#' Asian voters than about Hispanic voters. (The same data ship with the `eiCompare`
+#' package as `corona`; here the columns have short names.)
+#'
+#' @format A data.frame with 46 rows and 11 columns:
+#' \describe{
+#'   \item{precinct}{Precinct number.}
+#'   \item{total}{Votes cast.}
+#'   \item{hispanic, asian, white}{Group shares of the precinct's voters.}
+#'   \item{husted, spiegel, ruth, button, montanez, fox}{Candidate vote shares.}
+#' }
+#' @source Riverside County, California, election results, via the `eiCompare` package.
+#' @examples
+#' data(corona2014)
+#' head(corona2014)
+"corona2014"
+
 #' East Ramapo school board election, 2017
 #'
 #' Precinct-level returns for the three seats on the 2017 East Ramapo Central

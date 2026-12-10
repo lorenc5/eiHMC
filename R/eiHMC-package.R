@@ -31,7 +31,7 @@
 #' * Interoperability: [hmc_rpvDF()] / [rpvDF_build()] (for `eiExpand::rpv_plot()`
 #'   and `eiCompare::rpv_coef_plot()`), [ei_compare_table()].
 #'
-#' Example data: [ramapo2017], [toy_rxc].
+#' Example data: [corona2014], [ramapo2017], [toy_rxc].
 #'
 #' @docType package
 #' @name eiHMC-package

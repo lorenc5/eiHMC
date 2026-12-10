@@ -181,3 +181,13 @@ test_that("sim_rxc max_share works with three groups", {
   # two-group draws are unchanged by the three-group option
   expect_identical(sim_rxc(12, max_share = .35, seed = 9), sim_rxc(12, max_share = .35, seed = 9, second_share = c(0, .5)))
 })
+
+test_that("corona2014 is a valid six-candidate, three-group data set", {
+  data(corona2014, package = "eiHMC")
+  expect_equal(dim(corona2014), c(46L, 11L))
+  expect_equal(unname(rowSums(corona2014[c("hispanic", "asian", "white")])), rep(1, 46), tolerance = 1e-6)
+  cands <- c("husted", "spiegel", "ruth", "button", "montanez", "fox")
+  expect_equal(unname(rowSums(corona2014[cands])), rep(1, 46), tolerance = 1e-6)
+  share <- colSums(corona2014[cands] * corona2014$total) / sum(corona2014$total)
+  expect_true(all(share > 0.10))
+})

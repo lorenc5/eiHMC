@@ -40,7 +40,7 @@ place of proportions, shares that do not sum to 1).
 and \code{eiCompare::rpv_coef_plot()}), \code{\link[=ei_compare_table]{ei_compare_table()}}.
 }
 
-Example data: \link{ramapo2017}, \link{toy_rxc}.
+Example data: \link{corona2014}, \link{ramapo2017}, \link{toy_rxc}.
 }
 \references{
 Collingwood, L., Oskooii, K., and Barreto, M. Navigating Ecological Inference in
