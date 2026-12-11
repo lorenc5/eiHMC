@@ -2,7 +2,8 @@
 #'
 #' Estimates each racial group's support for each candidate with a precinct-level
 #' Bayesian R x C model sampled by Hamiltonian Monte Carlo in Stan. The default model
-#' (`model = "dirichlet"`) is the multinomial-Dirichlet model of `eiPack` with a
+#' (`model = "dirichlet"`) approximates the multinomial-Dirichlet model of `eiPack`, with a
+#' logistic-normal approximation to each precinct Dirichlet (see Details) and a
 #' uniform prior on each group's average support in place of `eiPack`'s prior, which
 #' pulls every group toward an equal split across candidates and so understates
 #' minority cohesion when the data are weak. `model = "logistic"` fits a
@@ -38,19 +39,25 @@
 #' variance and does not impose the deterministic bounds as hard constraints. District
 #' support is the voter-weighted average of the precinct estimates.
 #'
-#' **Dirichlet model** (`model = "dirichlet"`, the default). A multinomial-Dirichlet hierarchy in
-#' mean/concentration form: group \eqn{k}'s average support
+#' **Dirichlet model** (`model = "dirichlet"`, the default). An approximation to the
+#' multinomial-Dirichlet hierarchy of Rosen et al. (2001) in mean/concentration form: group \eqn{k}'s average support
 #' \eqn{\phi_k \sim \mathrm{Dirichlet}(a, \ldots, a)} (default \eqn{a = 1}, uniform over all
 #' splits of the vote, so no pull toward an equal split across candidates), precinct
-#' concentration \eqn{\kappa_k \sim \mathrm{Gamma}(4C, 0.5)} by default, and precinct support
-#' \eqn{b_{jk} \sim \mathrm{Dirichlet}(\alpha_k)} with \eqn{\alpha_k \approx \kappa_k \phi_k}
-#' (smoothly floored at `alpha_floor`). The default `eiPack` model is the same hierarchy
-#' with \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
-#' \eqn{1/C}. For reliable sampling, each precinct Dirichlet is represented by the matched
-#' logistic-normal of its log-gamma form (mean \eqn{\psi(\alpha_c)}, variance
-#' \eqn{\psi'(\alpha_c)}), sampled with non-centered standard normals; the exact
-#' hierarchy forms a funnel that the sampler cannot explore. The likelihood is the
-#' same multinomial approximation.
+#' concentration \eqn{\kappa_k \sim \mathrm{Gamma}(4C, 0.5)} by default, where \eqn{C} is the
+#' number of candidates (including `other_choice` when it is added), and precinct support
+#' \eqn{b_{jk}} drawn from a logistic-normal distribution that approximates
+#' \eqn{\mathrm{Dirichlet}(\alpha_k)}, \eqn{\alpha_k = \kappa_k \phi_k} (smoothly floored at
+#' `alpha_floor`): \eqn{b_{jkc} \propto \exp(\psi(\alpha_{kc}) + \sqrt{\psi'(\alpha_{kc})} z_{jkc})}
+#' with \eqn{z_{jkc} \sim N(0, 1)}, which matches the mean and variance of the Dirichlet's
+#' log-gamma representation. The precinct level is therefore not an exact Dirichlet: average
+#' precinct support stays close to \eqn{\phi_k}, but support varies somewhat more across
+#' precincts than under the Dirichlet, most when the \eqn{\alpha_{kc}} are below about 2. That
+#' happens mainly for groups the data say little about, whose estimates already depend mostly on
+#' the prior. The exact hierarchy forms a funnel that the sampler cannot explore reliably, and
+#' the approximation, sampled with non-centered standard normals, avoids it. The default
+#' `eiPack` model is the same hierarchy, with exact precinct Dirichlets and
+#' \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
+#' \eqn{1/C}. The likelihood is the same multinomial approximation.
 #'
 #' @param data A data.frame of precinct-level data.
 #' @param cand_cols Character vector of candidate vote-share columns (proportions).
@@ -58,8 +65,8 @@
 #'   summing to one within each precinct). Put the reference group (usually white
 #'   voters) last if you will use [rpv_gap()] defaults.
 #' @param totals_col Name of the column with total voters (or ballots) per precinct.
-#' @param model `"dirichlet"` (default; multinomial-Dirichlet with a uniform prior on
-#'   average support) or `"logistic"` (logistic-normal with groups pooled toward each
+#' @param model `"dirichlet"` (default; approximate multinomial-Dirichlet with a uniform
+#'   prior on average support) or `"logistic"` (logistic-normal with groups pooled toward each
 #'   other). Both give precinct estimates. `"precinct"`, the logistic model's name in
 #'   eiHMC 0.1, is accepted as an alias for `"logistic"`.
 #' @param name A label stored in the returned object.
@@ -80,10 +87,14 @@
 #'   matches `eiPack` on average support and `phi_conc = 4, kappa_rate = 2` matches its
 #'   whole prior.
 #' @param kappa_shape,kappa_rate `model = "dirichlet"`: Gamma prior on each group's
-#'   precinct concentration (defaults: shape `4 * C`, rate 0.5; mean `8 * C`). `eiPack`'s
+#'   precinct concentration, where `C` is the number of candidates (defaults: shape `4 * C`,
+#'   rate 0.5; mean `8 * C`). Higher concentration means less variation across precincts. `eiPack`'s
 #'   default implies rate 2 (mean `2 * C`), which favors more variation across precincts.
 #' @param alpha_floor `model = "dirichlet"`: smooth lower limit on the precinct
-#'   Dirichlet parameters (default 0.5).
+#'   Dirichlet parameters \eqn{\alpha_{kc} = \kappa_k \phi_{kc}} used by the logistic-normal
+#'   approximation (default 0.5). The approximation is poorest for very small
+#'   \eqn{\alpha_{kc}}; raising them limits that error but moves average precinct support
+#'   for low-share candidates toward an even split.
 #' @param adapt_delta Stan's `adapt_delta` (default 0.95; raise toward 0.99 if
 #'   divergences occur).
 #' @param max_treedepth Stan's `max_treedepth` (default 10).

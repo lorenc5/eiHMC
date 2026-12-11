@@ -20,8 +20,9 @@ R x C framework (all groups and candidates in one model, bounded estimates that 
 * samples with Stan's Hamiltonian Monte Carlo, so a standard run converges and reports
   when it has not.
 
-`model = "dirichlet"` (default) is the multinomial-Dirichlet model with the uniform
-prior; `model = "logistic"` is a more conservative logistic-normal model that pools
+`model = "dirichlet"` (default) approximates the multinomial-Dirichlet model, with the uniform
+prior on each group's average support and a logistic-normal approximation to the Dirichlet
+for precinct-level support; `model = "logistic"` is a more conservative logistic-normal model that pools
 groups toward each other.
 
 ## Installation

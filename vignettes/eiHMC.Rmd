@@ -24,13 +24,15 @@ uncertainty, and precinct-level estimates by group. It differs from
    toward an equal split across candidates, so in small or racially similar
    jurisdictions it understates minority cohesion (and can manufacture polarization
    when groups actually agree). The default model here is the same
-   multinomial-Dirichlet model with a Dirichlet(1, ..., 1) prior, which treats every
+   multinomial-Dirichlet hierarchy with a Dirichlet(1, ..., 1) prior, which treats every
    split of a group's vote as equally plausible and lets the data decide.
 2. **The sampler converges in a standard run and says when it has not.** Stan's
    Hamiltonian Monte Carlo sampler reports R-hat, effective sample size and
-   divergences. The precinct-level Dirichlets are sampled through a matched
-   logistic-normal representation, because the exact hierarchy is a funnel that the
-   sampler cannot explore reliably.
+   divergences. Each precinct-level Dirichlet is replaced by a logistic-normal
+   distribution that approximates it, because the exact hierarchy is a funnel that the
+   sampler cannot explore reliably. The approximation lets support vary somewhat more
+   across precincts than the Dirichlet would; the difference is largest for groups the
+   data say little about, where the prior already drives the estimates.
 
 `model = "logistic"` fits an alternative logistic-normal model whose prior pools
 groups toward each other; it is more conservative (it shrinks group differences
