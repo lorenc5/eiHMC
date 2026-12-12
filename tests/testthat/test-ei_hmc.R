@@ -227,3 +227,14 @@ test_that("counts model keeps every draw within the bounds and works with the do
   expect_equal(fc2$estimates, fc$estimates)
   expect_null(fc2$precinct_samples)
 })
+
+test_that("samples counts kept draws per chain for every model", {
+  for (m in c("dirichlet", "logistic")) {
+    f <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = m, samples = 150, burnin = 300,
+                                 n_chains = 2, thin = 2, seed = 13, precinct = FALSE))
+    expect_equal(nrow(f$district_samples), 300)
+    expect_equal(f$inputs$thin, 2L)
+  }
+  expect_error(ei_hmc(d, cc, rc, "total", thin = 0), "positive integer")
+  expect_error(ei_hmc(d, cc, rc, "total", thin = 1.5), "positive integer")
+})

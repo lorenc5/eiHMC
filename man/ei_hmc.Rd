@@ -57,17 +57,19 @@ eiHMC 0.1, is accepted as an alias for \code{"logistic"}.}
 
 \item{name}{A label stored in the returned object.}
 
-\item{samples}{Post-warmup draws per chain (default 1000).}
+\item{samples}{Post-warmup draws kept per chain (default 1000), for every model:
+each chain runs \code{samples * thin} post-warmup iterations and keeps every \code{thin}-th.}
 
-\item{burnin}{Warmup iterations per chain (default 1000). For \code{model = "counts"},
-\code{samples} and \code{burnin} count kept draws, so each chain runs \code{(burnin + samples) * thin}
-iterations.}
+\item{burnin}{Warmup per chain (default 1000). For the Stan models (\code{"dirichlet"},
+\code{"logistic"}) this is the number of warmup iterations, which are not thinned. For
+\code{model = "counts"} it counts thinned draws, so warmup runs \code{burnin * thin} iterations.}
 
 \item{n_chains}{Number of MCMC chains.}
 
-\item{thin}{\code{model = "counts"}: keep every \code{thin}-th iteration (default 50). Raise it if
-R-hat or the effective sample sizes fail \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}'s checks. For the other models,
-passed to \code{\link[rstan:stanmodel-method-sampling]{rstan::sampling()}} when given.}
+\item{thin}{Keep every \code{thin}-th post-warmup iteration. The default is 50 for
+\code{model = "counts"}, whose successive draws are strongly correlated (raise it if R-hat or
+the effective sample sizes fail \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}'s checks), and 1 for the Stan models,
+whose successive draws are close to independent, so thinning them mainly adds run time.}
 
 \item{ci_size}{Width of the credible interval (default 0.95).}
 

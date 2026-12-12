@@ -7,6 +7,9 @@
   sampling of the hyperparameters (C++), with thinning (`thin`, default 50), several
   chains, and the same diagnostics, precinct estimates, gaps and plots as the other
   models.
+* New `thin` argument for every model. `samples` is now the number of draws kept per
+  chain for every model: each chain runs `samples * thin` post-warmup iterations. The
+  default `thin` is 1 for the Stan models, so their results are unchanged.
 
 # eiHMC 0.2.1
 

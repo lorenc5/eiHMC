@@ -92,13 +92,15 @@
 #'   other). All give precinct estimates. `"precinct"`, the logistic model's name in
 #'   eiHMC 0.1, is accepted as an alias for `"logistic"`.
 #' @param name A label stored in the returned object.
-#' @param samples Post-warmup draws per chain (default 1000).
-#' @param burnin Warmup iterations per chain (default 1000). For `model = "counts"`,
-#'   `samples` and `burnin` count kept draws, so each chain runs `(burnin + samples) * thin`
-#'   iterations.
-#' @param thin `model = "counts"`: keep every `thin`-th iteration (default 50). Raise it if
-#'   R-hat or the effective sample sizes fail [ei_hmc_diag()]'s checks. For the other models,
-#'   passed to [rstan::sampling()] when given.
+#' @param samples Post-warmup draws kept per chain (default 1000), for every model:
+#'   each chain runs `samples * thin` post-warmup iterations and keeps every `thin`-th.
+#' @param burnin Warmup per chain (default 1000). For the Stan models (`"dirichlet"`,
+#'   `"logistic"`) this is the number of warmup iterations, which are not thinned. For
+#'   `model = "counts"` it counts thinned draws, so warmup runs `burnin * thin` iterations.
+#' @param thin Keep every `thin`-th post-warmup iteration. The default is 50 for
+#'   `model = "counts"`, whose successive draws are strongly correlated (raise it if R-hat or
+#'   the effective sample sizes fail [ei_hmc_diag()]'s checks), and 1 for the Stan models,
+#'   whose successive draws are close to independent, so thinning them mainly adds run time.
 #' @param n_chains Number of MCMC chains.
 #' @param ci_size Width of the credible interval (default 0.95).
 #' @param seed Optional random seed.
@@ -250,10 +252,13 @@ ei_hmc <- function(data,
   if (verbose) message("Fitting RxC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
   t0 <- Sys.time()
   stan_warn <- character()
+  if (is.null(thin)) thin <- if (model == "counts") 50 else 1
+  if (!is.numeric(thin) || length(thin) != 1 || is.na(thin) || thin < 1 || thin != round(thin)) {
+    stop("`thin` must be a positive integer.", call. = FALSE)
+  }
+  thin <- as.integer(thin)
   if (model == "counts") {
-    if (is.null(thin)) thin <- 50
-    if (!is.numeric(thin) || length(thin) != 1 || thin < 1) stop("`thin` must be a positive integer.", call. = FALSE)
-    cf <- fit_counts(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, as.integer(thin),
+    cf <- fit_counts(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, thin,
                      n_chains, seed, cores, precinct)
     secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
     fit <- cf$arr
@@ -262,11 +267,11 @@ ei_hmc <- function(data,
   } else {
     fit <- withCallingHandlers(rstan::sampling(
       if (model == "logistic") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_dir,
-      data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
+      data = sdata, pars = pars, chains = n_chains, iter = burnin + samples * thin,
       warmup = burnin, seed = seed, cores = cores, refresh = 0,
       control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth),
       ...,
-      thin = if (is.null(thin)) 1 else thin
+      thin = thin
     ), warning = function(w) {
       stan_warn <<- c(stan_warn, conditionMessage(w))
       invokeRestart("muffleWarning")
