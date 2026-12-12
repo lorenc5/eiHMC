@@ -27,8 +27,10 @@ fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, 
     kap <- stats::rgamma(K, kappa_shape, kappa_rate)
     phi <- matrix(stats::rgamma(K * C, 1), K)
     phi <- phi / rowSums(phi)
-    counts_gibbs_cpp(N, Y, as.integer((burnin + samples) * thin), as.integer(burnin * thin), as.integer(thin),
-                     phi_conc, kappa_shape, kappa_rate, as.numeric(t(log(kap * phi))), precinct)
+    counts_gibbs_cpp(
+      N, Y, as.integer((burnin + samples) * thin), as.integer(burnin * thin), as.integer(thin),
+      phi_conc, kappa_shape, kappa_rate, as.numeric(t(log(kap * phi))), precinct
+    )
   }
   ch <- if (cores > 1 && .Platform$OS.type != "windows") {
     parallel::mclapply(seq_len(n_chains), run_chain, mc.cores = cores, mc.set.seed = FALSE)
@@ -42,8 +44,11 @@ fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, 
   pn <- paste0("phi[", rep(seq_len(K), each = C), ",", rep(seq_len(C), K), "]")
   kn <- paste0("kappa[", seq_len(K), "]")
   arr <- array(NA_real_, c(S, n_chains, length(bn) + length(pn) + K),
-               dimnames = list(iterations = NULL, chains = paste0("chain:", seq_len(n_chains)),
-                               parameters = c(bn, pn, kn)))
+    dimnames = list(
+      iterations = NULL, chains = paste0("chain:", seq_len(n_chains)),
+      parameters = c(bn, pn, kn)
+    )
+  )
   for (i in seq_len(n_chains)) {
     a <- exp(ch[[i]]$lalpha)
     kap <- vapply(seq_len(K), function(k) rowSums(a[, (k - 1) * C + seq_len(C), drop = FALSE]), numeric(S))

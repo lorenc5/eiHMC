@@ -165,8 +165,10 @@ test_that("sim_rxc max_share sets the most-minority precinct", {
   sh <- sort(o$data$minority, decreasing = TRUE)
   expect_equal(sh[1], 0.55, tolerance = 0.01)
   expect_lte(sh[2], 0.55 / 2 + 0.01)
-  expect_error(sim_rxc(10, truth = rbind(a = c(.5, .5), b = c(.5, .5), c = c(.5, .5), d = c(.5, .5)), max_share = .4),
-               "two or three groups")
+  expect_error(
+    sim_rxc(10, truth = rbind(a = c(.5, .5), b = c(.5, .5), c = c(.5, .5), d = c(.5, .5)), max_share = .4),
+    "two or three groups"
+  )
 })
 
 test_that("sim_rxc max_share works with three groups", {
@@ -193,8 +195,10 @@ test_that("corona2014 is a valid six-candidate, three-group data set", {
 })
 
 test_that("counts model keeps every draw within the bounds and works with the downstream tools", {
-  fc <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "counts", samples = 300, burnin = 300,
-                                n_chains = 2, thin = 5, seed = 12))
+  fc <- suppressWarnings(ei_hmc(d, cc, rc, "total",
+    model = "counts", samples = 300, burnin = 300,
+    n_chains = 2, thin = 5, seed = 12
+  ))
   expect_equal(fc$type, "RxC (Dirichlet, counts)")
   expect_equal(fc$inputs$thin, 5)
   expect_named(fc$inputs$priors, c("phi_conc", "kappa_shape", "kappa_rate"))
@@ -209,7 +213,7 @@ test_that("counts model keeps every draw within the bounds and works with the do
   ds <- fc$district_samples
   for (i in seq_len(nrow(b))) {
     x <- ds[[paste(b$cand[i], b$race[i], sep = "_")]]
-    expect_true(all(x >= b$lower[i] - 1e-3 & x <= b$upper[i] + 1e-3))  # allow for rounding to counts
+    expect_true(all(x >= b$lower[i] - 1e-3 & x <= b$upper[i] + 1e-3)) # allow for rounding to counts
   }
   expect_equal(dim(fc$precinct_samples), c(600, nrow(d), 2, 2))
   expect_equal(nrow(precinct_estimates(fc, cand = "cand_a")), nrow(d) * 2)
@@ -221,8 +225,10 @@ test_that("counts model keeps every draw within the bounds and works with the do
   set.seed(5)
   r0 <- runif(1)
   set.seed(5)
-  fc2 <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "counts", samples = 300, burnin = 300,
-                                 n_chains = 2, thin = 5, seed = 12, precinct = FALSE))
+  fc2 <- suppressWarnings(ei_hmc(d, cc, rc, "total",
+    model = "counts", samples = 300, burnin = 300,
+    n_chains = 2, thin = 5, seed = 12, precinct = FALSE
+  ))
   expect_identical(runif(1), r0)
   expect_equal(fc2$estimates, fc$estimates)
   expect_null(fc2$precinct_samples)
@@ -230,8 +236,10 @@ test_that("counts model keeps every draw within the bounds and works with the do
 
 test_that("samples counts kept draws per chain for every model", {
   for (m in c("dirichlet", "logistic")) {
-    f <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = m, samples = 150, burnin = 300,
-                                 n_chains = 2, thin = 2, seed = 13, precinct = FALSE))
+    f <- suppressWarnings(ei_hmc(d, cc, rc, "total",
+      model = m, samples = 150, burnin = 300,
+      n_chains = 2, thin = 2, seed = 13, precinct = FALSE
+    ))
     expect_equal(nrow(f$district_samples), 300)
     expect_equal(f$inputs$thin, 2L)
   }

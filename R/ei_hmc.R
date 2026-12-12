@@ -258,8 +258,10 @@ ei_hmc <- function(data,
   }
   thin <- as.integer(thin)
   if (model == "counts") {
-    cf <- fit_counts(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, thin,
-                     n_chains, seed, cores, precinct)
+    cf <- fit_counts(
+      inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, thin,
+      n_chains, seed, cores, precinct
+    )
     secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
     fit <- cf$arr
     bd <- cf$beta # draws x K x C
@@ -295,7 +297,11 @@ ei_hmc <- function(data,
     dimnames(psamp) <- list(NULL, inp$precinct_id, race_cols, choices)
   }
   out <- list(
-    type = switch(model, logistic = "RxC-HMC (logistic)", counts = "RxC (Dirichlet, counts)", "RxC-HMC (Dirichlet)"),
+    type = switch(model,
+      logistic = "RxC-HMC (logistic)",
+      counts = "RxC (Dirichlet, counts)",
+      "RxC-HMC (Dirichlet)"
+    ),
     estimates = est,
     district_samples = as.data.frame(draws),
     precinct_samples = psamp,

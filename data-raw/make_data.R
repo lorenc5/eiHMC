@@ -15,5 +15,6 @@ data(corona, package = "eiCompare")
 corona2014 <- with(corona, data.frame(
   precinct = precinct, total = totvote, hispanic = pct_hisp, asian = pct_asian, white = pct_white,
   husted = pct_husted, spiegel = pct_spiegel, ruth = pct_ruth, button = pct_button,
-  montanez = pct_montanez, fox = pct_fox))
+  montanez = pct_montanez, fox = pct_fox
+))
 save(corona2014, file = "data/corona2014.rda", compress = "xz")
