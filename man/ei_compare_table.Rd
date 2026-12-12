@@ -27,7 +27,7 @@ f1 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total
   samples = 300, burnin = 300, n_chains = 2, seed = 1
 )
 f2 <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "total",
-  model = "logistic", samples = 300, burnin = 300, n_chains = 2, seed = 1
+  model = "counts", samples = 300, burnin = 300, n_chains = 2, seed = 1
 )
-ei_compare_table(list(Dirichlet = f1, Logistic = f2))
+ei_compare_table(list(Dirichlet = f1, Counts = f2))
 }

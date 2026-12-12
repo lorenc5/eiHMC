@@ -51,24 +51,22 @@ voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 \item{model}{\code{"dirichlet"} (default; approximate multinomial-Dirichlet with a uniform
 prior on average support), \code{"counts"} (the multinomial-Dirichlet model with exact precinct
 Dirichlets, sampled by imputing each precinct's vote counts, so the deterministic bounds
-hold in every draw) or \code{"logistic"} (logistic-normal with groups pooled toward each
-other). All give precinct estimates. \code{"precinct"}, the logistic model's name in
-eiHMC 0.1, is accepted as an alias for \code{"logistic"}.}
+hold in every draw). Both give precinct estimates. \code{"logistic"} (and its eiHMC 0.1
+name, \code{"precinct"}) is kept for earlier code; see Details.}
 
 \item{name}{A label stored in the returned object.}
 
 \item{samples}{Post-warmup draws kept per chain (default 1000), for every model:
 each chain runs \code{samples * thin} post-warmup iterations and keeps every \code{thin}-th.}
 
-\item{burnin}{Warmup per chain (default 1000). For the Stan models (\code{"dirichlet"},
-\code{"logistic"}) this is the number of warmup iterations, which are not thinned. For
-\code{model = "counts"} it counts thinned draws, so warmup runs \code{burnin * thin} iterations.}
+\item{burnin}{Warmup per chain (default 1000). For \code{model = "dirichlet"} this is the
+number of warmup iterations, which are not thinned. For \code{model = "counts"} it counts thinned draws, so warmup runs \code{burnin * thin} iterations.}
 
 \item{n_chains}{Number of MCMC chains.}
 
 \item{thin}{Keep every \code{thin}-th post-warmup iteration. The default is 50 for
 \code{model = "counts"}, whose successive draws are strongly correlated (raise it if R-hat or
-the effective sample sizes fail \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}'s checks), and 1 for the Stan models,
+the effective sample sizes fail \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}'s checks), and 1 for \code{model = "dirichlet"},
 whose successive draws are close to independent, so thinning them mainly adds run time.}
 
 \item{ci_size}{Width of the credible interval (default 0.95).}
@@ -81,7 +79,7 @@ whose successive draws are close to independent, so thinning them mainly adds ru
 scale (default 1). Smaller values pool groups more strongly.}
 
 \item{s_sd}{Prior scale of the precinct spread (half-normal; default 2).
-\code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply to \code{model = "logistic"}.}
+\code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply only to \code{model = "logistic"}.}
 
 \item{phi_conc}{\code{model = "dirichlet"} or \code{"counts"}: parameter of the symmetric Dirichlet prior on
 each group's average support (default 1, uniform). \code{eiPack}'s independent
@@ -162,7 +160,6 @@ pulls every group toward an equal split across candidates and so understates
 minority cohesion when the data are weak. \code{model = "counts"} fits the same
 hierarchy with exact precinct Dirichlets and imputes each precinct's group-by-candidate
 vote counts, so every draw satisfies the deterministic bounds (see Details).
-\code{model = "logistic"} fits a logistic-normal model whose prior pools groups toward each other.
 }
 \details{
 Inputs follow \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}: candidate and race columns are proportions
@@ -175,25 +172,6 @@ remainder is modeled as \code{other_choice}.
 If the candidate shares sum to less than one in some precincts (other candidates,
 write-ins, undervotes), the remainder is modeled as an extra choice,
 \code{other_choice}, which is reported separately (see \code{report_other}).
-
-\strong{Logistic model} (\code{model = "logistic"}). For precinct \eqn{j}, group \eqn{k} and
-candidate \eqn{c},
-\deqn{\eta_{jk} = \mu_k + s_k z_{jk},\; z_{jk} \sim N(0, I),\;
-  b_{jk} = \mathrm{softmax}(A \eta_{jk})}
-where \eqn{\eta_{jk}} has \eqn{C - 1} elements and \eqn{A} maps them onto the
-sum-to-zero log-odds (a Helmert basis scaled by \eqn{1/\sqrt{2}}). The prior is
-therefore exchangeable across candidates: no candidate is a reference category, the
-estimates do not depend on the order of \code{cand_cols}, and every pairwise log-odds
-\eqn{\log(b_{jkc} / b_{jkc'})} has prior scale \eqn{s_k} (and \eqn{\tau}, \eqn{\sigma_\mu}
-for the group and common means).
-\deqn{\mu_k = m + \tau \delta_k,\; \delta_k \sim N(0, I),\; m \sim N(0, \sigma_\mu^2),\;
-  s_k \sim N^+(0, \sigma_s)}
-\deqn{y_j \sim \mathrm{Multinomial}(n_j, \textstyle\sum_k w_{jk} b_{jk})}
-with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. This
-multinomial is an approximation to the exact likelihood (a convolution of
-independent group-specific multinomials; Wakefield 2004): it has somewhat larger
-variance and does not impose the deterministic bounds as hard constraints. District
-support is the voter-weighted average of the precinct estimates.
 
 \strong{Dirichlet model} (\code{model = "dirichlet"}, the default). An approximation to the
 multinomial-Dirichlet hierarchy of Rosen et al. (2001) in mean/concentration form: group \eqn{k}'s average support
@@ -213,7 +191,13 @@ the prior. The exact hierarchy forms a funnel that the sampler cannot explore re
 the approximation, sampled with non-centered standard normals, avoids it. The default
 \code{eiPack} model is the same hierarchy, with exact precinct Dirichlets and
 \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
-\eqn{1/C}. The likelihood is the same multinomial approximation.
+\eqn{1/C}. The likelihood is
+\deqn{y_j \sim \mathrm{Multinomial}(n_j, \textstyle\sum_k w_{jk} b_{jk})}
+with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. This
+multinomial is an approximation to the exact likelihood (a convolution of
+independent group-specific multinomials; Wakefield 2004): it has somewhat larger
+variance and does not impose the deterministic bounds as hard constraints. District
+support is the voter-weighted average of the precinct estimates.
 
 \strong{Counts model} (\code{model = "counts"}). The same priors on \eqn{\phi_k} and
 \eqn{\kappa_k} as the Dirichlet model, with exact precinct Dirichlets,
@@ -229,9 +213,14 @@ joint move in \eqn{\kappa_k}. Precinct support is drawn from
 \eqn{\mathrm{Dirichlet}(\alpha_k + N_{jk})}. District support is computed from the imputed
 counts, \eqn{\sum_j N_{jkc} / \sum_j n_{jk}}. This is not Hamiltonian Monte Carlo:
 successive draws are correlated, so the sampler keeps every \code{thin}-th draw (default 50)
-and reports R-hat and effective sample sizes in the same form as the other models;
+and reports R-hat and effective sample sizes in the same form as the Dirichlet model;
 divergences, tree depth and E-BFMI do not apply. \code{alpha_floor}, \code{adapt_delta},
 \code{max_treedepth} and \code{...} are ignored.
+
+\code{model = "logistic"} is kept so that code written for earlier versions still runs. It
+fits a logistic-normal model, with the same approximate likelihood as the Dirichlet
+model, whose prior pools the groups' support toward a common mean (see \code{prior_mu_sd},
+\code{tau_sd} and \code{s_sd}).
 }
 \examples{
 data(toy_rxc)

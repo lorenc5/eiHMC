@@ -35,9 +35,7 @@ uncertainty, and precinct-level estimates by group. It differs from
    data say little about, where the prior already drives the estimates.
 
 `model = "counts"` fits the same hierarchy with exact precinct Dirichlets and enforces
-the deterministic bounds in every draw (see below). `model = "logistic"` fits an
-alternative logistic-normal model whose prior pools groups toward each other; it is
-more conservative (it shrinks group differences toward zero when the data are weak).
+the deterministic bounds in every draw (see below).
 
 ```{r}
 library(eiHMC)
@@ -251,20 +249,6 @@ count_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "other", "white"
   model = "counts", seed = 2017, precinct = FALSE
 )
 ei_compare_table(list(Dirichlet = fit, Counts = count_fit))
-```
-
-## The logistic model
-
-`model = "logistic"` fits a logistic-normal model whose prior pools the groups toward
-each other. When the data say little about group differences it shrinks them toward
-zero, so it is the more conservative choice. Comparing the two is a quick check on
-how much a conclusion depends on the model.
-
-```{r}
-logit_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "other", "white"), "total",
-  model = "logistic", seed = 2017, precinct = FALSE
-)
-ei_compare_table(list(Dirichlet = fit, Logistic = logit_fit))
 ```
 
 ## Simulation
