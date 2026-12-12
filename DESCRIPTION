@@ -1,7 +1,7 @@
 Package: eiHMC
 Type: Package
 Title: Precinct-Level Bayesian R x C Ecological Inference with Hamiltonian Monte Carlo
-Version: 0.2.1
+Version: 0.3.0
 Authors@R: c(
     person("Loren", "Collingwood", email = "lcollingwood@unm.edu", role = c("aut", "cre")))
 Description: Estimates racially polarized voting with precinct-level Bayesian R x C
@@ -10,8 +10,10 @@ Description: Estimates racially polarized voting with precinct-level Bayesian R 
     EI and 'eiPack'. The default model is the multinomial-Dirichlet model of 'eiPack'
     with a uniform prior on each group's average support in place of 'eiPack''s
     default prior, which pulls every group toward an equal split across candidates and
-    understates minority cohesion when the data are weak; a logistic-normal model that
-    pools groups toward each other is also available. The package also provides
+    understates minority cohesion when the data are weak. A counts model fits the same
+    hierarchy with exact precinct Dirichlets by imputing each precinct's group-by-candidate
+    vote counts, so every draw satisfies the deterministic bounds; a logistic-normal model
+    that pools groups toward each other is also available. The package also provides
     convergence diagnostics, precinct estimate extraction, group-gap (polarization)
     tests, deterministic bounds, prior sensitivity checks, candidate lumping, a
     simulator, 'ggplot2' graphics, and output in the formats used by 'eiCompare' and

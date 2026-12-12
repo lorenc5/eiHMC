@@ -159,8 +159,8 @@ plot_gap <- function(object, cand = NULL, group = NULL, reference = NULL) {
 #' plot_trace(fit, cand = "cand_a")
 #' @export
 plot_trace <- function(object, cand = NULL, race = NULL) {
-  if (is.null(object$stat_objects)) stop("No stanfit stored: refit with ret_mcmc = TRUE.", call. = FALSE)
-  arr <- rstan::extract(object$stat_objects, pars = "beta", permuted = FALSE)
+  if (is.null(object$stat_objects)) stop("No draws stored: refit with ret_mcmc = TRUE.", call. = FALSE)
+  arr <- beta_array(object)
   pn <- dimnames(arr)[[3]]
   ki <- as.integer(sub("beta\\[(\\d+),(\\d+)\\]", "\\1", pn))
   ci <- as.integer(sub("beta\\[(\\d+),(\\d+)\\]", "\\2", pn))

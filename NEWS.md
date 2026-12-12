@@ -1,3 +1,13 @@
+# eiHMC 0.3.0
+
+* New `model = "counts"` in `ei_hmc()`: the multinomial-Dirichlet hierarchy with the
+  default model's priors, exact precinct Dirichlets, and imputed group-by-candidate
+  counts that match each precinct's group and candidate totals, so every draw satisfies
+  the deterministic bounds. Sampled by exact Gibbs updates of the counts and slice
+  sampling of the hyperparameters (C++), with thinning (`thin`, default 50), several
+  chains, and the same diagnostics, precinct estimates, gaps and plots as the other
+  models.
+
 # eiHMC 0.2.1
 
 * `sim_rxc()` gains `max_share` and `profile`: for two groups, precinct minority

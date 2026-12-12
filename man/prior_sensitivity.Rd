@@ -28,7 +28,7 @@ estimates move. If estimates shift substantially as the prior changes, the data
 are not driving the results for that group, and the analyst should say so. The
 default grid depends on the model. For \code{model = "dirichlet"} it varies the prior
 on average support (\code{phi_conc}), the precinct concentration (\code{kappa_rate}) and the
-floor (\code{alpha_floor}); otherwise it varies the pooling between groups (\code{tau_sd}),
+floor (\code{alpha_floor}); for \code{model = "counts"}, \code{phi_conc} and \code{kappa_rate}; otherwise it varies the pooling between groups (\code{tau_sd}),
 the precinct spread (\code{s_sd}) and the scale of the common anchor (\code{prior_mu_sd}).
 }
 \examples{

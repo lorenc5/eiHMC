@@ -6,8 +6,10 @@
 #' logistic-normal approximation to each precinct Dirichlet (see Details) and a
 #' uniform prior on each group's average support in place of `eiPack`'s prior, which
 #' pulls every group toward an equal split across candidates and so understates
-#' minority cohesion when the data are weak. `model = "logistic"` fits a
-#' logistic-normal model whose prior pools groups toward each other.
+#' minority cohesion when the data are weak. `model = "counts"` fits the same
+#' hierarchy with exact precinct Dirichlets and imputes each precinct's group-by-candidate
+#' vote counts, so every draw satisfies the deterministic bounds (see Details).
+#' `model = "logistic"` fits a logistic-normal model whose prior pools groups toward each other.
 #'
 #' Inputs follow [eiCompare::ei_rxc()]: candidate and race columns are proportions
 #' within each precinct, and `totals_col` holds the number of voters (or ballots).
@@ -59,6 +61,24 @@
 #' \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
 #' \eqn{1/C}. The likelihood is the same multinomial approximation.
 #'
+#' **Counts model** (`model = "counts"`). The same priors on \eqn{\phi_k} and
+#' \eqn{\kappa_k} as the Dirichlet model, with exact precinct Dirichlets,
+#' \eqn{b_{jk} \sim \mathrm{Dirichlet}(\kappa_k \phi_k)}, and the exact likelihood: the
+#' unobserved count of group \eqn{k}'s voters who chose candidate \eqn{c} in precinct \eqn{j},
+#' \eqn{N_{jkc}}, follows \eqn{N_{jk} \sim \mathrm{Multinomial}(n_{jk}, b_{jk})}, and each
+#' precinct's table of counts must add up to its observed group totals and candidate totals.
+#' The sampler imputes these tables, as `eiPack` and the Greiner-Quinn sampler do, so every
+#' draw lies within the deterministic bounds. With \eqn{b_{jk}} integrated out, it updates
+#' each precinct's table by exact Gibbs draws on every 2 x 2 sub-table (which keep both sets
+#' of totals) and the \eqn{\alpha_{kc} = \kappa_k \phi_{kc}} by slice sampling, including a
+#' joint move in \eqn{\kappa_k}. Precinct support is drawn from
+#' \eqn{\mathrm{Dirichlet}(\alpha_k + N_{jk})}. District support is computed from the imputed
+#' counts, \eqn{\sum_j N_{jkc} / \sum_j n_{jk}}. This is not Hamiltonian Monte Carlo:
+#' successive draws are correlated, so the sampler keeps every `thin`-th draw (default 50)
+#' and reports R-hat and effective sample sizes in the same form as the other models;
+#' divergences, tree depth and E-BFMI do not apply. `alpha_floor`, `adapt_delta`,
+#' `max_treedepth` and `...` are ignored.
+#'
 #' @param data A data.frame of precinct-level data.
 #' @param cand_cols Character vector of candidate vote-share columns (proportions).
 #' @param race_cols Character vector of racial-group share columns (proportions
@@ -66,12 +86,19 @@
 #'   voters) last if you will use [rpv_gap()] defaults.
 #' @param totals_col Name of the column with total voters (or ballots) per precinct.
 #' @param model `"dirichlet"` (default; approximate multinomial-Dirichlet with a uniform
-#'   prior on average support) or `"logistic"` (logistic-normal with groups pooled toward each
-#'   other). Both give precinct estimates. `"precinct"`, the logistic model's name in
+#'   prior on average support), `"counts"` (the multinomial-Dirichlet model with exact precinct
+#'   Dirichlets, sampled by imputing each precinct's vote counts, so the deterministic bounds
+#'   hold in every draw) or `"logistic"` (logistic-normal with groups pooled toward each
+#'   other). All give precinct estimates. `"precinct"`, the logistic model's name in
 #'   eiHMC 0.1, is accepted as an alias for `"logistic"`.
 #' @param name A label stored in the returned object.
 #' @param samples Post-warmup draws per chain (default 1000).
-#' @param burnin Warmup iterations per chain (default 1000).
+#' @param burnin Warmup iterations per chain (default 1000). For `model = "counts"`,
+#'   `samples` and `burnin` count kept draws, so each chain runs `(burnin + samples) * thin`
+#'   iterations.
+#' @param thin `model = "counts"`: keep every `thin`-th iteration (default 50). Raise it if
+#'   R-hat or the effective sample sizes fail [ei_hmc_diag()]'s checks. For the other models,
+#'   passed to [rstan::sampling()] when given.
 #' @param n_chains Number of MCMC chains.
 #' @param ci_size Width of the credible interval (default 0.95).
 #' @param seed Optional random seed.
@@ -80,13 +107,13 @@
 #'   scale (default 1). Smaller values pool groups more strongly.
 #' @param s_sd Prior scale of the precinct spread (half-normal; default 2).
 #'   `prior_mu_sd`, `tau_sd` and `s_sd` apply to `model = "logistic"`.
-#' @param phi_conc `model = "dirichlet"`: parameter of the symmetric Dirichlet prior on
+#' @param phi_conc `model = "dirichlet"` or `"counts"`: parameter of the symmetric Dirichlet prior on
 #'   each group's average support (default 1, uniform). `eiPack`'s independent
 #'   Gamma(4, 2) priors on the precinct Dirichlet parameters imply a Dirichlet(4) prior on
 #'   average support and a Gamma(4C, 2) prior on the concentration, so `phi_conc = 4`
 #'   matches `eiPack` on average support and `phi_conc = 4, kappa_rate = 2` matches its
 #'   whole prior.
-#' @param kappa_shape,kappa_rate `model = "dirichlet"`: Gamma prior on each group's
+#' @param kappa_shape,kappa_rate `model = "dirichlet"` or `"counts"`: Gamma prior on each group's
 #'   precinct concentration, where `C` is the number of candidates (defaults: shape `4 * C`,
 #'   rate 0.5; mean `8 * C`). Higher concentration means less variation across precincts. `eiPack`'s
 #'   default implies rate 2 (mean `2 * C`), which favors more variation across precincts.
@@ -106,8 +133,9 @@
 #'   precinct are rescaled (with a warning) instead of stopping. See [check_ei_data()].
 #' @param eiCompare_class Logical. If `TRUE` (default) the result has class
 #'   `c("eiHMC", "eiCompare")`; otherwise class `"eiHMC"` only.
-#' @param ret_mcmc Logical. Keep the `stanfit` object in `stat_objects` (default
-#'   `TRUE`; needed for [plot_trace()] and full diagnostics).
+#' @param ret_mcmc Logical. Keep the `stanfit` object (or, for `model = "counts"`, the
+#'   array of draws) in `stat_objects` (default `TRUE`; needed for [plot_trace()] and
+#'   per-parameter diagnostics).
 #' @param verbose Logical. Print progress messages.
 #' @param par_compute Logical. Run chains in parallel (default `TRUE`).
 #' @param n_cores Cores for parallel chains (default `min(n_chains, detectCores() - 1)`,
@@ -116,7 +144,7 @@
 #'
 #' @return An object of class `c("eiHMC", "eiCompare")`: a list with
 #' \describe{
-#'   \item{type}{`"RxC-HMC (Dirichlet)"` or `"RxC-HMC (logistic)"`.}
+#'   \item{type}{`"RxC-HMC (Dirichlet)"`, `"RxC (Dirichlet, counts)"` or `"RxC-HMC (logistic)"`.}
 #'   \item{estimates}{data.frame with `cand`, `race`, `mean`, `sd`, `ci_lower`,
 #'     `ci_upper` (the layout of [eiCompare::ei_rxc()]).}
 #'   \item{district_samples}{data.frame of posterior draws of district support,
@@ -129,7 +157,8 @@
 #'     precinct spreads `s` and the log density.}
 #'   \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 #'   \item{inputs}{the processed counts (`N`, `y`), column names and settings.}
-#'   \item{stat_objects}{the `stanfit` object (if `ret_mcmc = TRUE`).}
+#'   \item{stat_objects}{the `stanfit` object, or for `model = "counts"` an array of draws
+#'     (iterations x chains x parameters) of `beta`, `phi` and `kappa` (if `ret_mcmc = TRUE`).}
 #'   \item{name, model, ci_size}{label, model and interval width.}
 #' }
 #'
@@ -161,11 +190,12 @@ ei_hmc <- function(data,
                    cand_cols,
                    race_cols,
                    totals_col,
-                   model = c("dirichlet", "logistic", "precinct"),
+                   model = c("dirichlet", "counts", "logistic", "precinct"),
                    name = "",
                    samples = 1000,
                    burnin = 1000,
                    n_chains = 4,
+                   thin = NULL,
                    ci_size = 0.95,
                    seed = NULL,
                    prior_mu_sd = 1.5,
@@ -217,22 +247,36 @@ ei_hmc <- function(data,
   pars <- c("beta", if (precinct) "b", hyper)
   # convergence is judged on the hyperparameters and log density as well as district support
   diag_pars <- c("beta", hyper, "lp__")
-  if (verbose) message("Fitting RxC-HMC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
+  if (verbose) message("Fitting RxC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
   t0 <- Sys.time()
   stan_warn <- character()
-  fit <- withCallingHandlers(rstan::sampling(
-    if (model == "logistic") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_dir,
-    data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
-    warmup = burnin, seed = seed, cores = cores, refresh = 0,
-    control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth), ...
-  ), warning = function(w) {
-    stan_warn <<- c(stan_warn, conditionMessage(w))
-    invokeRestart("muffleWarning")
-  })
-  secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+  if (model == "counts") {
+    if (is.null(thin)) thin <- 50
+    if (!is.numeric(thin) || length(thin) != 1 || thin < 1) stop("`thin` must be a positive integer.", call. = FALSE)
+    cf <- fit_counts(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, as.integer(thin),
+                     n_chains, seed, cores, precinct)
+    secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    fit <- cf$arr
+    bd <- cf$beta # draws x K x C
+    diagnostics <- counts_diagnostics(cf$arr, secs)
+  } else {
+    fit <- withCallingHandlers(rstan::sampling(
+      if (model == "logistic") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_dir,
+      data = sdata, pars = pars, chains = n_chains, iter = burnin + samples,
+      warmup = burnin, seed = seed, cores = cores, refresh = 0,
+      control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth),
+      ...,
+      thin = if (is.null(thin)) 1 else thin
+    ), warning = function(w) {
+      stan_warn <<- c(stan_warn, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    bd <- rstan::extract(fit, pars = "beta")$beta # draws x K x C
+    diagnostics <- stan_diagnostics(fit, diag_pars, secs)
+  }
 
   choices <- colnames(inp$y)
-  bd <- rstan::extract(fit, pars = "beta")$beta # draws x K x C
   keep_c <- if (report_other) seq_len(C) else which(choices %in% cand_cols)
   draws <- do.call(cbind, lapply(keep_c, function(ci) {
     m <- matrix(bd[, , ci], nrow = dim(bd)[1])
@@ -242,24 +286,26 @@ ei_hmc <- function(data,
   est <- summarize_draws(draws, rep(choices[keep_c], each = K), rep(race_cols, length(keep_c)), ci_size)
   psamp <- NULL
   if (precinct) {
-    psamp <- rstan::extract(fit, pars = "b")$b # draws x J x K x C
+    psamp <- if (model == "counts") cf$b else rstan::extract(fit, pars = "b")$b # draws x J x K x C
     dimnames(psamp) <- list(NULL, inp$precinct_id, race_cols, choices)
   }
   out <- list(
-    type = if (model == "logistic") "RxC-HMC (logistic)" else "RxC-HMC (Dirichlet)",
+    type = switch(model, logistic = "RxC-HMC (logistic)", counts = "RxC (Dirichlet, counts)", "RxC-HMC (Dirichlet)"),
     estimates = est,
     district_samples = as.data.frame(draws),
     precinct_samples = psamp,
-    diagnostics = stan_diagnostics(fit, diag_pars, secs),
+    diagnostics = diagnostics,
     stan_warnings = unique(stan_warn),
     inputs = c(inp, list(
       cand_cols = cand_cols, race_cols = race_cols, totals_col = totals_col,
       priors = if (model == "dirichlet") {
         c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor)
+      } else if (model == "counts") {
+        c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate)
       } else {
         c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd)
       },
-      samples = samples, burnin = burnin, n_chains = n_chains, seed = seed,
+      samples = samples, burnin = burnin, n_chains = n_chains, seed = seed, thin = thin,
       adapt_delta = adapt_delta
     )),
     stat_objects = if (ret_mcmc) fit else NULL,
@@ -273,7 +319,8 @@ ei_hmc <- function(data,
   if (!all(dg$checks$pass)) {
     warning("Convergence check not passed (", paste(dg$checks$check[!dg$checks$pass], collapse = ", "),
       "; R-hat ", round(d$max_rhat, 3), ", divergences ", d$divergences, ", min bulk ESS ",
-      round(d$min_ess_bulk), "). See ei_hmc_diag(); try more samples/burnin or adapt_delta = 0.99.",
+      round(d$min_ess_bulk), "). See ei_hmc_diag(); ",
+      if (model == "counts") "try a larger thin (e.g., thin = 100) or more samples/burnin." else "try more samples/burnin or adapt_delta = 0.99.",
       call. = FALSE
     )
   }

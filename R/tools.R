@@ -60,7 +60,7 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' are not driving the results for that group, and the analyst should say so. The
 #' default grid depends on the model. For `model = "dirichlet"` it varies the prior
 #' on average support (`phi_conc`), the precinct concentration (`kappa_rate`) and the
-#' floor (`alpha_floor`); otherwise it varies the pooling between groups (`tau_sd`),
+#' floor (`alpha_floor`); for `model = "counts"`, `phi_conc` and `kappa_rate`; otherwise it varies the pooling between groups (`tau_sd`),
 #' the precinct spread (`s_sd`) and the scale of the common anchor (`prior_mu_sd`).
 #'
 #' @param object A fit from [ei_hmc()] (its data and settings are reused).
@@ -93,6 +93,13 @@ prior_sensitivity <- function(object, data, grid = NULL, ...) {
         kappa_rate = c(0.5, 0.5, 0.5, 0.25, 1, 0.5, 0.5),
         alpha_floor = c(0.5, 0.5, 0.5, 0.5, 0.5, 0.25, 1)
       )
+    } else if (object$model == "counts") {
+      C <- ncol(object$inputs$y)
+      data.frame(
+        phi_conc = c(1, 0.5, 2, 1, 1),
+        kappa_shape = 4 * C,
+        kappa_rate = c(0.5, 0.5, 0.5, 0.25, 1)
+      )
     } else {
       data.frame(
         tau_sd = c(0.5, 1, 2, 1, 1, 1, 1),
@@ -103,6 +110,7 @@ prior_sensitivity <- function(object, data, grid = NULL, ...) {
   }
   base <- object$inputs$priors
   args <- list(...)
+  if (identical(object$model, "counts") && is.null(args$thin)) args$thin <- object$inputs$thin
   res <- lapply(seq_len(nrow(grid)), function(i) {
     pr <- as.list(base)
     for (nm in names(grid)) pr[[nm]] <- grid[[nm]][i]

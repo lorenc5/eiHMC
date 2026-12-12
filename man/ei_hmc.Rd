@@ -9,11 +9,12 @@ ei_hmc(
   cand_cols,
   race_cols,
   totals_col,
-  model = c("dirichlet", "logistic", "precinct"),
+  model = c("dirichlet", "counts", "logistic", "precinct"),
   name = "",
   samples = 1000,
   burnin = 1000,
   n_chains = 4,
+  thin = NULL,
   ci_size = 0.95,
   seed = NULL,
   prior_mu_sd = 1.5,
@@ -48,17 +49,25 @@ voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 \item{totals_col}{Name of the column with total voters (or ballots) per precinct.}
 
 \item{model}{\code{"dirichlet"} (default; approximate multinomial-Dirichlet with a uniform
-prior on average support) or \code{"logistic"} (logistic-normal with groups pooled toward each
-other). Both give precinct estimates. \code{"precinct"}, the logistic model's name in
+prior on average support), \code{"counts"} (the multinomial-Dirichlet model with exact precinct
+Dirichlets, sampled by imputing each precinct's vote counts, so the deterministic bounds
+hold in every draw) or \code{"logistic"} (logistic-normal with groups pooled toward each
+other). All give precinct estimates. \code{"precinct"}, the logistic model's name in
 eiHMC 0.1, is accepted as an alias for \code{"logistic"}.}
 
 \item{name}{A label stored in the returned object.}
 
 \item{samples}{Post-warmup draws per chain (default 1000).}
 
-\item{burnin}{Warmup iterations per chain (default 1000).}
+\item{burnin}{Warmup iterations per chain (default 1000). For \code{model = "counts"},
+\code{samples} and \code{burnin} count kept draws, so each chain runs \code{(burnin + samples) * thin}
+iterations.}
 
 \item{n_chains}{Number of MCMC chains.}
+
+\item{thin}{\code{model = "counts"}: keep every \code{thin}-th iteration (default 50). Raise it if
+R-hat or the effective sample sizes fail \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}'s checks. For the other models,
+passed to \code{\link[rstan:stanmodel-method-sampling]{rstan::sampling()}} when given.}
 
 \item{ci_size}{Width of the credible interval (default 0.95).}
 
@@ -72,14 +81,14 @@ scale (default 1). Smaller values pool groups more strongly.}
 \item{s_sd}{Prior scale of the precinct spread (half-normal; default 2).
 \code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply to \code{model = "logistic"}.}
 
-\item{phi_conc}{\code{model = "dirichlet"}: parameter of the symmetric Dirichlet prior on
+\item{phi_conc}{\code{model = "dirichlet"} or \code{"counts"}: parameter of the symmetric Dirichlet prior on
 each group's average support (default 1, uniform). \code{eiPack}'s independent
 Gamma(4, 2) priors on the precinct Dirichlet parameters imply a Dirichlet(4) prior on
 average support and a Gamma(4C, 2) prior on the concentration, so \code{phi_conc = 4}
 matches \code{eiPack} on average support and \verb{phi_conc = 4, kappa_rate = 2} matches its
 whole prior.}
 
-\item{kappa_shape, kappa_rate}{\code{model = "dirichlet"}: Gamma prior on each group's
+\item{kappa_shape, kappa_rate}{\code{model = "dirichlet"} or \code{"counts"}: Gamma prior on each group's
 precinct concentration, where \code{C} is the number of candidates (defaults: shape \code{4 * C},
 rate 0.5; mean \code{8 * C}). Higher concentration means less variation across precincts. \code{eiPack}'s
 default implies rate 2 (mean \code{2 * C}), which favors more variation across precincts.}
@@ -107,8 +116,9 @@ precinct are rescaled (with a warning) instead of stopping. See \code{\link[=che
 \item{eiCompare_class}{Logical. If \code{TRUE} (default) the result has class
 \code{c("eiHMC", "eiCompare")}; otherwise class \code{"eiHMC"} only.}
 
-\item{ret_mcmc}{Logical. Keep the \code{stanfit} object in \code{stat_objects} (default
-\code{TRUE}; needed for \code{\link[=plot_trace]{plot_trace()}} and full diagnostics).}
+\item{ret_mcmc}{Logical. Keep the \code{stanfit} object (or, for \code{model = "counts"}, the
+array of draws) in \code{stat_objects} (default \code{TRUE}; needed for \code{\link[=plot_trace]{plot_trace()}} and
+per-parameter diagnostics).}
 
 \item{verbose}{Logical. Print progress messages.}
 
@@ -122,7 +132,7 @@ and at most 2 during \verb{R CMD check}).}
 \value{
 An object of class \code{c("eiHMC", "eiCompare")}: a list with
 \describe{
-\item{type}{\code{"RxC-HMC (Dirichlet)"} or \code{"RxC-HMC (logistic)"}.}
+\item{type}{\code{"RxC-HMC (Dirichlet)"}, \code{"RxC (Dirichlet, counts)"} or \code{"RxC-HMC (logistic)"}.}
 \item{estimates}{data.frame with \code{cand}, \code{race}, \code{mean}, \code{sd}, \code{ci_lower},
 \code{ci_upper} (the layout of \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}).}
 \item{district_samples}{data.frame of posterior draws of district support,
@@ -135,7 +145,8 @@ E-BFMI, seconds; computed over district support, the group means \code{mu}, the
 precinct spreads \code{s} and the log density.}
 \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 \item{inputs}{the processed counts (\code{N}, \code{y}), column names and settings.}
-\item{stat_objects}{the \code{stanfit} object (if \code{ret_mcmc = TRUE}).}
+\item{stat_objects}{the \code{stanfit} object, or for \code{model = "counts"} an array of draws
+(iterations x chains x parameters) of \code{beta}, \code{phi} and \code{kappa} (if \code{ret_mcmc = TRUE}).}
 \item{name, model, ci_size}{label, model and interval width.}
 }
 }
@@ -146,8 +157,10 @@ Bayesian R x C model sampled by Hamiltonian Monte Carlo in Stan. The default mod
 logistic-normal approximation to each precinct Dirichlet (see Details) and a
 uniform prior on each group's average support in place of \code{eiPack}'s prior, which
 pulls every group toward an equal split across candidates and so understates
-minority cohesion when the data are weak. \code{model = "logistic"} fits a
-logistic-normal model whose prior pools groups toward each other.
+minority cohesion when the data are weak. \code{model = "counts"} fits the same
+hierarchy with exact precinct Dirichlets and imputes each precinct's group-by-candidate
+vote counts, so every draw satisfies the deterministic bounds (see Details).
+\code{model = "logistic"} fits a logistic-normal model whose prior pools groups toward each other.
 }
 \details{
 Inputs follow \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}: candidate and race columns are proportions
@@ -199,6 +212,24 @@ the approximation, sampled with non-centered standard normals, avoids it. The de
 \code{eiPack} model is the same hierarchy, with exact precinct Dirichlets and
 \eqn{\phi_k \sim \mathrm{Dirichlet}(4, \ldots, 4)}, which pulls every group toward
 \eqn{1/C}. The likelihood is the same multinomial approximation.
+
+\strong{Counts model} (\code{model = "counts"}). The same priors on \eqn{\phi_k} and
+\eqn{\kappa_k} as the Dirichlet model, with exact precinct Dirichlets,
+\eqn{b_{jk} \sim \mathrm{Dirichlet}(\kappa_k \phi_k)}, and the exact likelihood: the
+unobserved count of group \eqn{k}'s voters who chose candidate \eqn{c} in precinct \eqn{j},
+\eqn{N_{jkc}}, follows \eqn{N_{jk} \sim \mathrm{Multinomial}(n_{jk}, b_{jk})}, and each
+precinct's table of counts must add up to its observed group totals and candidate totals.
+The sampler imputes these tables, as \code{eiPack} and the Greiner-Quinn sampler do, so every
+draw lies within the deterministic bounds. With \eqn{b_{jk}} integrated out, it updates
+each precinct's table by exact Gibbs draws on every 2 x 2 sub-table (which keep both sets
+of totals) and the \eqn{\alpha_{kc} = \kappa_k \phi_{kc}} by slice sampling, including a
+joint move in \eqn{\kappa_k}. Precinct support is drawn from
+\eqn{\mathrm{Dirichlet}(\alpha_k + N_{jk})}. District support is computed from the imputed
+counts, \eqn{\sum_j N_{jkc} / \sum_j n_{jk}}. This is not Hamiltonian Monte Carlo:
+successive draws are correlated, so the sampler keeps every \code{thin}-th draw (default 50)
+and reports R-hat and effective sample sizes in the same form as the other models;
+divergences, tree depth and E-BFMI do not apply. \code{alpha_floor}, \code{adapt_delta},
+\code{max_treedepth} and \code{...} are ignored.
 }
 \examples{
 data(toy_rxc)

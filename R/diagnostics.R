@@ -81,7 +81,7 @@ ei_hmc_diag <- function(object, rhat_max = 1.01, ess_per_chain = 100, ebfmi_min 
   )
   par_tab <- NULL
   if (!is.null(object$stat_objects)) {
-    arr <- rstan::extract(object$stat_objects, pars = "beta", permuted = FALSE)
+    arr <- beta_array(object)
     K <- length(object$inputs$race_cols)
     choices <- colnames(object$inputs$y)
     par_tab <- data.frame(
@@ -94,7 +94,11 @@ ei_hmc_diag <- function(object, rhat_max = 1.01, ess_per_chain = 100, ebfmi_min 
   }
   advice <- character()
   if (!checks$pass[1] || !checks$pass[2] || !checks$pass[3]) {
-    advice <- c(advice, "Chains have not mixed well: rerun with more draws (e.g., samples = 2000, burnin = 2000).")
+    advice <- c(advice, if (identical(object$model, "counts")) {
+      "Chains have not mixed well: rerun with a larger thin (e.g., thin = 100) or more draws."
+    } else {
+      "Chains have not mixed well: rerun with more draws (e.g., samples = 2000, burnin = 2000)."
+    })
   }
   if (!checks$pass[4]) advice <- c(advice, "Divergent transitions: rerun with adapt_delta = 0.99; if they persist, consider lump_candidates() or fewer groups.")
   if (!checks$pass[5]) advice <- c(advice, "Tree depth saturated: rerun with max_treedepth = 12 (slower) or more warmup.")

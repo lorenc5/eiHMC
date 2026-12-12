@@ -191,3 +191,39 @@ test_that("corona2014 is a valid six-candidate, three-group data set", {
   share <- colSums(corona2014[cands] * corona2014$total) / sum(corona2014$total)
   expect_true(all(share > 0.10))
 })
+
+test_that("counts model keeps every draw within the bounds and works with the downstream tools", {
+  fc <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "counts", samples = 300, burnin = 300,
+                                n_chains = 2, thin = 5, seed = 12))
+  expect_equal(fc$type, "RxC (Dirichlet, counts)")
+  expect_equal(fc$inputs$thin, 5)
+  expect_named(fc$inputs$priors, c("phi_conc", "kappa_shape", "kappa_rate"))
+  sums <- tapply(fc$estimates$mean, fc$estimates$race, sum)
+  expect_true(all(abs(sums - 1) < 1e-6))
+  e <- fc$estimates
+  expect_gt(e$mean[e$cand == "cand_a" & e$race == "minority"], 0.5)
+  expect_lt(e$mean[e$cand == "cand_a" & e$race == "white"], 0.5)
+  # district support comes from imputed counts that match each precinct's totals, so every
+  # draw lies within the district-level bounds
+  b <- ei_bounds(d, cc, rc, "total")$district
+  ds <- fc$district_samples
+  for (i in seq_len(nrow(b))) {
+    x <- ds[[paste(b$cand[i], b$race[i], sep = "_")]]
+    expect_true(all(x >= b$lower[i] - 1e-3 & x <= b$upper[i] + 1e-3))  # allow for rounding to counts
+  }
+  expect_equal(dim(fc$precinct_samples), c(600, nrow(d), 2, 2))
+  expect_equal(nrow(precinct_estimates(fc, cand = "cand_a")), nrow(d) * 2)
+  dg <- ei_hmc_diag(fc)
+  expect_equal(nrow(dg$parameters), 4)
+  expect_s3_class(plot_trace(fc, cand = "cand_a"), "ggplot")
+  expect_type(rpv_gap(fc)$polarized, "logical")
+  # same seed, same draws, with or without precinct draws; global RNG left alone
+  set.seed(5)
+  r0 <- runif(1)
+  set.seed(5)
+  fc2 <- suppressWarnings(ei_hmc(d, cc, rc, "total", model = "counts", samples = 300, burnin = 300,
+                                 n_chains = 2, thin = 5, seed = 12, precinct = FALSE))
+  expect_identical(runif(1), r0)
+  expect_equal(fc2$estimates, fc$estimates)
+  expect_null(fc2$precinct_samples)
+})

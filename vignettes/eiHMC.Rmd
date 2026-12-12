@@ -34,9 +34,10 @@ uncertainty, and precinct-level estimates by group. It differs from
    across precincts than the Dirichlet would; the difference is largest for groups the
    data say little about, where the prior already drives the estimates.
 
-`model = "logistic"` fits an alternative logistic-normal model whose prior pools
-groups toward each other; it is more conservative (it shrinks group differences
-toward zero when the data are weak).
+`model = "counts"` fits the same hierarchy with exact precinct Dirichlets and enforces
+the deterministic bounds in every draw (see below). `model = "logistic"` fits an
+alternative logistic-normal model whose prior pools groups toward each other; it is
+more conservative (it shrinks group differences toward zero when the data are weak).
 
 ```{r}
 library(eiHMC)
@@ -231,6 +232,25 @@ rpv_m <- hmc_rpvDF(fits,
 eiExpand::rpv_plot(rpv_m[rpv_m$Voter_Race %in% c("Black", "White"), ],
   panelBy = "Model", includeErrorBand = TRUE
 )
+```
+
+## The counts model: exact bounds
+
+The default model's likelihood links each precinct's group support to its candidate
+totals but does not force the implied group-by-candidate vote counts to add up to those
+totals, so a draw can fall outside a precinct's deterministic bounds. `model = "counts"`
+keeps the same priors, uses exact precinct Dirichlets, and imputes each precinct's
+group-by-candidate counts so that they match both the group totals and the candidate
+totals, as `eiPack` does. Every draw then lies within the bounds. The sampler is not
+Hamiltonian Monte Carlo: successive draws are correlated, so it keeps every `thin`-th
+draw (default 50), and `ei_hmc_diag()` reports R-hat and effective sample sizes as for
+the other models.
+
+```{r}
+count_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "other", "white"), "total",
+  model = "counts", seed = 2017, precinct = FALSE
+)
+ei_compare_table(list(Dirichlet = fit, Counts = count_fit))
 ```
 
 ## The logistic model

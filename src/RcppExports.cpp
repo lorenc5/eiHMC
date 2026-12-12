@@ -11,11 +11,32 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// counts_gibbs_cpp
+List counts_gibbs_cpp(IntegerMatrix Nrow, IntegerMatrix Ycol, int iter, int warmup, int thin, double phi_conc, double kshape, double krate, NumericVector la0, bool precinct);
+RcppExport SEXP _eiHMC_counts_gibbs_cpp(SEXP NrowSEXP, SEXP YcolSEXP, SEXP iterSEXP, SEXP warmupSEXP, SEXP thinSEXP, SEXP phi_concSEXP, SEXP kshapeSEXP, SEXP krateSEXP, SEXP la0SEXP, SEXP precinctSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerMatrix >::type Nrow(NrowSEXP);
+    Rcpp::traits::input_parameter< IntegerMatrix >::type Ycol(YcolSEXP);
+    Rcpp::traits::input_parameter< int >::type iter(iterSEXP);
+    Rcpp::traits::input_parameter< int >::type warmup(warmupSEXP);
+    Rcpp::traits::input_parameter< int >::type thin(thinSEXP);
+    Rcpp::traits::input_parameter< double >::type phi_conc(phi_concSEXP);
+    Rcpp::traits::input_parameter< double >::type kshape(kshapeSEXP);
+    Rcpp::traits::input_parameter< double >::type krate(krateSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type la0(la0SEXP);
+    Rcpp::traits::input_parameter< bool >::type precinct(precinctSEXP);
+    rcpp_result_gen = Rcpp::wrap(counts_gibbs_cpp(Nrow, Ycol, iter, warmup, thin, phi_conc, kshape, krate, la0, precinct));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_dir_mod();
 RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_rxc_mod();
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_eiHMC_counts_gibbs_cpp", (DL_FUNC) &_eiHMC_counts_gibbs_cpp, 10},
     {"_rcpp_module_boot_stan_fit4ei_hmc_dir_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_dir_mod, 0},
     {"_rcpp_module_boot_stan_fit4ei_hmc_rxc_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_rxc_mod, 0},
     {NULL, NULL, 0}
