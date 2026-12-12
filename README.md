@@ -24,8 +24,7 @@ R x C framework (all groups and candidates in one model, bounded estimates that 
 prior on each group's average support and a logistic-normal approximation to the Dirichlet
 for precinct-level support; `model = "counts"` fits the same hierarchy with exact precinct
 Dirichlets by imputing each precinct's group-by-candidate vote counts, so every draw satisfies
-the deterministic bounds; `model = "logistic"` is a more conservative logistic-normal model that pools
-groups toward each other.
+the deterministic bounds.
 
 ## Installation
 
@@ -101,7 +100,7 @@ The vignette (`vignette("eiHMC")`) runs these with all three 2017 East Ramapo se
 
 | Task | Functions |
 |---|---|
-| Estimation | `ei_hmc()` (`model = "dirichlet"`, `"counts"` or `"logistic"`) |
+| Estimation | `ei_hmc()` (`model = "dirichlet"` or `"counts"`) |
 | Diagnostics | `ei_hmc_diag()`, `check_convergence()`, `stan_diagnostics()`, `plot_trace()` |
 | Precinct estimates and draws | `precinct_estimates()`, `district_draws()` |
 | Polarization | `rpv_gap()`, `plot_gap()` |
