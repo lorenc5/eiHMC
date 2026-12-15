@@ -111,7 +111,10 @@ ei_hmc_diag <- function(object, rhat_max = 1.01, ess_per_chain = 100, ebfmi_min 
 print.ei_hmc_diag <- function(x, digits = 3, ...) {
   cat("RxC-HMC convergence checks\n")
   ch <- x$checks
-  ch$value <- signif(ch$value, digits)
+  v <- ch$value
+  ch$value <- ifelse(ch$check == "R-hat", sprintf("%.3f", v),
+    ifelse(ch$check == "E-BFMI", formatC(v, digits = digits, format = "fg"), sprintf("%.0f", v))
+  )
   ch$pass <- ifelse(ch$pass, "ok", "CHECK")
   print(ch, row.names = FALSE)
   if (!is.na(x$summary$seconds)) cat("\nRun time:", round(x$summary$seconds, 1), "seconds\n")

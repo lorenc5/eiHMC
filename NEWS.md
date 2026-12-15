@@ -4,6 +4,9 @@
   provides: every draw satisfies the deterministic bounds. `model = "counts"` still
   works as an alias and gives identical results. Fits of the bounded model now have
   `model = "bounded"` and `type = "RxC (Dirichlet, bounded)"`.
+* `print()` for `ei_hmc_diag()` now shows R-hat to three decimals and effective sample
+  sizes as whole numbers. It previously rounded every value to three significant
+  digits, so an R-hat of 1.005 printed as 1.01.
 
 # eiHMC 0.3.0
 
