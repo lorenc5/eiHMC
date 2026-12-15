@@ -6,7 +6,7 @@
 #' logistic-normal approximation to each precinct Dirichlet (see Details) and a
 #' uniform prior on each group's average support in place of `eiPack`'s prior, which
 #' pulls every group toward an equal split across candidates and so understates
-#' minority cohesion when the data are weak. `model = "counts"` fits the same
+#' minority cohesion when the data are weak. `model = "bounded"` fits the same
 #' hierarchy with exact precinct Dirichlets and imputes each precinct's group-by-candidate
 #' vote counts, so every draw satisfies the deterministic bounds (see Details).
 #'
@@ -47,7 +47,7 @@
 #' variance and does not impose the deterministic bounds as hard constraints. District
 #' support is the voter-weighted average of the precinct estimates.
 #'
-#' **Counts model** (`model = "counts"`). The same priors on \eqn{\phi_k} and
+#' **Bounded model** (`model = "bounded"`). The same priors on \eqn{\phi_k} and
 #' \eqn{\kappa_k} as the Dirichlet model, with exact precinct Dirichlets,
 #' \eqn{b_{jk} \sim \mathrm{Dirichlet}(\kappa_k \phi_k)}, and the exact likelihood: the
 #' unobserved count of group \eqn{k}'s voters who chose candidate \eqn{c} in precinct \eqn{j},
@@ -77,17 +77,18 @@
 #'   voters) last if you will use [rpv_gap()] defaults.
 #' @param totals_col Name of the column with total voters (or ballots) per precinct.
 #' @param model `"dirichlet"` (default; approximate multinomial-Dirichlet with a uniform
-#'   prior on average support), `"counts"` (the multinomial-Dirichlet model with exact precinct
+#'   prior on average support), `"bounded"` (the multinomial-Dirichlet model with exact precinct
 #'   Dirichlets, sampled by imputing each precinct's vote counts, so the deterministic bounds
-#'   hold in every draw). Both give precinct estimates. `"logistic"` (and its eiHMC 0.1
+#'   hold in every draw). Both give precinct estimates. `"counts"`, the bounded model's name
+#'   in eiHMC 0.3.0, is accepted as an alias for `"bounded"`. `"logistic"` (and its eiHMC 0.1
 #'   name, `"precinct"`) is kept for earlier code; see Details.
 #' @param name A label stored in the returned object.
 #' @param samples Post-warmup draws kept per chain (default 1000), for every model:
 #'   each chain runs `samples * thin` post-warmup iterations and keeps every `thin`-th.
 #' @param burnin Warmup per chain (default 1000). For `model = "dirichlet"` this is the
-#'   number of warmup iterations, which are not thinned. For `model = "counts"` it counts thinned draws, so warmup runs `burnin * thin` iterations.
+#'   number of warmup iterations, which are not thinned. For `model = "bounded"` it counts thinned draws, so warmup runs `burnin * thin` iterations.
 #' @param thin Keep every `thin`-th post-warmup iteration. The default is 50 for
-#'   `model = "counts"`, whose successive draws are strongly correlated (raise it if R-hat or
+#'   `model = "bounded"`, whose successive draws are strongly correlated (raise it if R-hat or
 #'   the effective sample sizes fail [ei_hmc_diag()]'s checks), and 1 for `model = "dirichlet"`,
 #'   whose successive draws are close to independent, so thinning them mainly adds run time.
 #' @param n_chains Number of MCMC chains.
@@ -98,13 +99,13 @@
 #'   scale (default 1). Smaller values pool groups more strongly.
 #' @param s_sd Prior scale of the precinct spread (half-normal; default 2).
 #'   `prior_mu_sd`, `tau_sd` and `s_sd` apply only to `model = "logistic"`.
-#' @param phi_conc `model = "dirichlet"` or `"counts"`: parameter of the symmetric Dirichlet prior on
+#' @param phi_conc `model = "dirichlet"` or `"bounded"`: parameter of the symmetric Dirichlet prior on
 #'   each group's average support (default 1, uniform). `eiPack`'s independent
 #'   Gamma(4, 2) priors on the precinct Dirichlet parameters imply a Dirichlet(4) prior on
 #'   average support and a Gamma(4C, 2) prior on the concentration, so `phi_conc = 4`
 #'   matches `eiPack` on average support and `phi_conc = 4, kappa_rate = 2` matches its
 #'   whole prior.
-#' @param kappa_shape,kappa_rate `model = "dirichlet"` or `"counts"`: Gamma prior on each group's
+#' @param kappa_shape,kappa_rate `model = "dirichlet"` or `"bounded"`: Gamma prior on each group's
 #'   precinct concentration, where `C` is the number of candidates (defaults: shape `4 * C`,
 #'   rate 0.5; mean `8 * C`). Higher concentration means less variation across precincts. `eiPack`'s
 #'   default implies rate 2 (mean `2 * C`), which favors more variation across precincts.
@@ -124,7 +125,7 @@
 #'   precinct are rescaled (with a warning) instead of stopping. See [check_ei_data()].
 #' @param eiCompare_class Logical. If `TRUE` (default) the result has class
 #'   `c("eiHMC", "eiCompare")`; otherwise class `"eiHMC"` only.
-#' @param ret_mcmc Logical. Keep the `stanfit` object (or, for `model = "counts"`, the
+#' @param ret_mcmc Logical. Keep the `stanfit` object (or, for `model = "bounded"`, the
 #'   array of draws) in `stat_objects` (default `TRUE`; needed for [plot_trace()] and
 #'   per-parameter diagnostics).
 #' @param verbose Logical. Print progress messages.
@@ -135,7 +136,7 @@
 #'
 #' @return An object of class `c("eiHMC", "eiCompare")`: a list with
 #' \describe{
-#'   \item{type}{`"RxC-HMC (Dirichlet)"`, `"RxC (Dirichlet, counts)"` or `"RxC-HMC (logistic)"`.}
+#'   \item{type}{`"RxC-HMC (Dirichlet)"`, `"RxC (Dirichlet, bounded)"` or `"RxC-HMC (logistic)"`.}
 #'   \item{estimates}{data.frame with `cand`, `race`, `mean`, `sd`, `ci_lower`,
 #'     `ci_upper` (the layout of [eiCompare::ei_rxc()]).}
 #'   \item{district_samples}{data.frame of posterior draws of district support,
@@ -148,7 +149,7 @@
 #'     precinct spreads `s` and the log density.}
 #'   \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 #'   \item{inputs}{the processed counts (`N`, `y`), column names and settings.}
-#'   \item{stat_objects}{the `stanfit` object, or for `model = "counts"` an array of draws
+#'   \item{stat_objects}{the `stanfit` object, or for `model = "bounded"` an array of draws
 #'     (iterations x chains x parameters) of `beta`, `phi` and `kappa` (if `ret_mcmc = TRUE`).}
 #'   \item{name, model, ci_size}{label, model and interval width.}
 #' }
@@ -181,7 +182,7 @@ ei_hmc <- function(data,
                    cand_cols,
                    race_cols,
                    totals_col,
-                   model = c("dirichlet", "counts", "logistic", "precinct"),
+                   model = c("dirichlet", "bounded", "logistic", "precinct", "counts"),
                    name = "",
                    samples = 1000,
                    burnin = 1000,
@@ -208,6 +209,7 @@ ei_hmc <- function(data,
                    n_cores = NULL,
                    ...) {
   model <- match.arg(model)
+  if (model == "counts") model <- "bounded" # its name in eiHMC 0.3.0
   if (model == "precinct") {
     message("model = \"precinct\" is now called model = \"logistic\".")
     model <- "logistic"
@@ -241,12 +243,12 @@ ei_hmc <- function(data,
   if (verbose) message("Fitting RxC (", model, "): ", nrow(inp$y), " precincts, ", K, " groups, ", C, " choices")
   t0 <- Sys.time()
   stan_warn <- character()
-  if (is.null(thin)) thin <- if (model == "counts") 50 else 1
+  if (is.null(thin)) thin <- if (model == "bounded") 50 else 1
   if (!is.numeric(thin) || length(thin) != 1 || is.na(thin) || thin < 1 || thin != round(thin)) {
     stop("`thin` must be a positive integer.", call. = FALSE)
   }
   thin <- as.integer(thin)
-  if (model == "counts") {
+  if (model == "bounded") {
     cf <- fit_counts(
       inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, thin,
       n_chains, seed, cores, precinct
@@ -282,13 +284,13 @@ ei_hmc <- function(data,
   est <- summarize_draws(draws, rep(choices[keep_c], each = K), rep(race_cols, length(keep_c)), ci_size)
   psamp <- NULL
   if (precinct) {
-    psamp <- if (model == "counts") cf$b else rstan::extract(fit, pars = "b")$b # draws x J x K x C
+    psamp <- if (model == "bounded") cf$b else rstan::extract(fit, pars = "b")$b # draws x J x K x C
     dimnames(psamp) <- list(NULL, inp$precinct_id, race_cols, choices)
   }
   out <- list(
     type = switch(model,
       logistic = "RxC-HMC (logistic)",
-      counts = "RxC (Dirichlet, counts)",
+      bounded = "RxC (Dirichlet, bounded)",
       "RxC-HMC (Dirichlet)"
     ),
     estimates = est,
@@ -300,7 +302,7 @@ ei_hmc <- function(data,
       cand_cols = cand_cols, race_cols = race_cols, totals_col = totals_col,
       priors = if (model == "dirichlet") {
         c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor)
-      } else if (model == "counts") {
+      } else if (model == "bounded") {
         c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate)
       } else {
         c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd)
@@ -320,7 +322,7 @@ ei_hmc <- function(data,
     warning("Convergence check not passed (", paste(dg$checks$check[!dg$checks$pass], collapse = ", "),
       "; R-hat ", round(d$max_rhat, 3), ", divergences ", d$divergences, ", min bulk ESS ",
       round(d$min_ess_bulk), "). See ei_hmc_diag(); ",
-      if (model == "counts") "try a larger thin (e.g., thin = 100) or more samples/burnin." else "try more samples/burnin or adapt_delta = 0.99.",
+      if (model == "bounded") "try a larger thin (e.g., thin = 100) or more samples/burnin." else "try more samples/burnin or adapt_delta = 0.99.",
       call. = FALSE
     )
   }

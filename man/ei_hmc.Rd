@@ -9,7 +9,7 @@ ei_hmc(
   cand_cols,
   race_cols,
   totals_col,
-  model = c("dirichlet", "counts", "logistic", "precinct"),
+  model = c("dirichlet", "bounded", "logistic", "precinct", "counts"),
   name = "",
   samples = 1000,
   burnin = 1000,
@@ -49,9 +49,10 @@ voters) last if you will use \code{\link[=rpv_gap]{rpv_gap()}} defaults.}
 \item{totals_col}{Name of the column with total voters (or ballots) per precinct.}
 
 \item{model}{\code{"dirichlet"} (default; approximate multinomial-Dirichlet with a uniform
-prior on average support), \code{"counts"} (the multinomial-Dirichlet model with exact precinct
+prior on average support), \code{"bounded"} (the multinomial-Dirichlet model with exact precinct
 Dirichlets, sampled by imputing each precinct's vote counts, so the deterministic bounds
-hold in every draw). Both give precinct estimates. \code{"logistic"} (and its eiHMC 0.1
+hold in every draw). Both give precinct estimates. \code{"counts"}, the bounded model's name
+in eiHMC 0.3.0, is accepted as an alias for \code{"bounded"}. \code{"logistic"} (and its eiHMC 0.1
 name, \code{"precinct"}) is kept for earlier code; see Details.}
 
 \item{name}{A label stored in the returned object.}
@@ -60,12 +61,12 @@ name, \code{"precinct"}) is kept for earlier code; see Details.}
 each chain runs \code{samples * thin} post-warmup iterations and keeps every \code{thin}-th.}
 
 \item{burnin}{Warmup per chain (default 1000). For \code{model = "dirichlet"} this is the
-number of warmup iterations, which are not thinned. For \code{model = "counts"} it counts thinned draws, so warmup runs \code{burnin * thin} iterations.}
+number of warmup iterations, which are not thinned. For \code{model = "bounded"} it counts thinned draws, so warmup runs \code{burnin * thin} iterations.}
 
 \item{n_chains}{Number of MCMC chains.}
 
 \item{thin}{Keep every \code{thin}-th post-warmup iteration. The default is 50 for
-\code{model = "counts"}, whose successive draws are strongly correlated (raise it if R-hat or
+\code{model = "bounded"}, whose successive draws are strongly correlated (raise it if R-hat or
 the effective sample sizes fail \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}'s checks), and 1 for \code{model = "dirichlet"},
 whose successive draws are close to independent, so thinning them mainly adds run time.}
 
@@ -81,14 +82,14 @@ scale (default 1). Smaller values pool groups more strongly.}
 \item{s_sd}{Prior scale of the precinct spread (half-normal; default 2).
 \code{prior_mu_sd}, \code{tau_sd} and \code{s_sd} apply only to \code{model = "logistic"}.}
 
-\item{phi_conc}{\code{model = "dirichlet"} or \code{"counts"}: parameter of the symmetric Dirichlet prior on
+\item{phi_conc}{\code{model = "dirichlet"} or \code{"bounded"}: parameter of the symmetric Dirichlet prior on
 each group's average support (default 1, uniform). \code{eiPack}'s independent
 Gamma(4, 2) priors on the precinct Dirichlet parameters imply a Dirichlet(4) prior on
 average support and a Gamma(4C, 2) prior on the concentration, so \code{phi_conc = 4}
 matches \code{eiPack} on average support and \verb{phi_conc = 4, kappa_rate = 2} matches its
 whole prior.}
 
-\item{kappa_shape, kappa_rate}{\code{model = "dirichlet"} or \code{"counts"}: Gamma prior on each group's
+\item{kappa_shape, kappa_rate}{\code{model = "dirichlet"} or \code{"bounded"}: Gamma prior on each group's
 precinct concentration, where \code{C} is the number of candidates (defaults: shape \code{4 * C},
 rate 0.5; mean \code{8 * C}). Higher concentration means less variation across precincts. \code{eiPack}'s
 default implies rate 2 (mean \code{2 * C}), which favors more variation across precincts.}
@@ -116,7 +117,7 @@ precinct are rescaled (with a warning) instead of stopping. See \code{\link[=che
 \item{eiCompare_class}{Logical. If \code{TRUE} (default) the result has class
 \code{c("eiHMC", "eiCompare")}; otherwise class \code{"eiHMC"} only.}
 
-\item{ret_mcmc}{Logical. Keep the \code{stanfit} object (or, for \code{model = "counts"}, the
+\item{ret_mcmc}{Logical. Keep the \code{stanfit} object (or, for \code{model = "bounded"}, the
 array of draws) in \code{stat_objects} (default \code{TRUE}; needed for \code{\link[=plot_trace]{plot_trace()}} and
 per-parameter diagnostics).}
 
@@ -132,7 +133,7 @@ and at most 2 during \verb{R CMD check}).}
 \value{
 An object of class \code{c("eiHMC", "eiCompare")}: a list with
 \describe{
-\item{type}{\code{"RxC-HMC (Dirichlet)"}, \code{"RxC (Dirichlet, counts)"} or \code{"RxC-HMC (logistic)"}.}
+\item{type}{\code{"RxC-HMC (Dirichlet)"}, \code{"RxC (Dirichlet, bounded)"} or \code{"RxC-HMC (logistic)"}.}
 \item{estimates}{data.frame with \code{cand}, \code{race}, \code{mean}, \code{sd}, \code{ci_lower},
 \code{ci_upper} (the layout of \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}).}
 \item{district_samples}{data.frame of posterior draws of district support,
@@ -145,7 +146,7 @@ E-BFMI, seconds; computed over district support, the group means \code{mu}, the
 precinct spreads \code{s} and the log density.}
 \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 \item{inputs}{the processed counts (\code{N}, \code{y}), column names and settings.}
-\item{stat_objects}{the \code{stanfit} object, or for \code{model = "counts"} an array of draws
+\item{stat_objects}{the \code{stanfit} object, or for \code{model = "bounded"} an array of draws
 (iterations x chains x parameters) of \code{beta}, \code{phi} and \code{kappa} (if \code{ret_mcmc = TRUE}).}
 \item{name, model, ci_size}{label, model and interval width.}
 }
@@ -157,7 +158,7 @@ Bayesian R x C model sampled by Hamiltonian Monte Carlo in Stan. The default mod
 logistic-normal approximation to each precinct Dirichlet (see Details) and a
 uniform prior on each group's average support in place of \code{eiPack}'s prior, which
 pulls every group toward an equal split across candidates and so understates
-minority cohesion when the data are weak. \code{model = "counts"} fits the same
+minority cohesion when the data are weak. \code{model = "bounded"} fits the same
 hierarchy with exact precinct Dirichlets and imputes each precinct's group-by-candidate
 vote counts, so every draw satisfies the deterministic bounds (see Details).
 }
@@ -199,7 +200,7 @@ independent group-specific multinomials; Wakefield 2004): it has somewhat larger
 variance and does not impose the deterministic bounds as hard constraints. District
 support is the voter-weighted average of the precinct estimates.
 
-\strong{Counts model} (\code{model = "counts"}). The same priors on \eqn{\phi_k} and
+\strong{Bounded model} (\code{model = "bounded"}). The same priors on \eqn{\phi_k} and
 \eqn{\kappa_k} as the Dirichlet model, with exact precinct Dirichlets,
 \eqn{b_{jk} \sim \mathrm{Dirichlet}(\kappa_k \phi_k)}, and the exact likelihood: the
 unobserved count of group \eqn{k}'s voters who chose candidate \eqn{c} in precinct \eqn{j},

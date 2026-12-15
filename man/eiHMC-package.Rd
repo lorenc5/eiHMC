@@ -25,7 +25,7 @@ Main functions:
 \itemize{
 \item \code{\link[=ei_hmc]{ei_hmc()}}: fit the model (\code{model = "dirichlet"}, the default, a
 multinomial-Dirichlet model with a uniform prior on average support; or
-\code{model = "counts"}, the same model with exact precinct Dirichlets and imputed vote
+\code{model = "bounded"}, the same model with exact precinct Dirichlets and imputed vote
 counts, so every draw satisfies the deterministic bounds). Returns an
 \code{eiCompare}-style object.
 \item \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}: convergence diagnostics (R-hat, effective sample size,

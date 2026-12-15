@@ -194,12 +194,13 @@ test_that("corona2014 is a valid six-candidate, three-group data set", {
   expect_true(all(share > 0.10))
 })
 
-test_that("counts model keeps every draw within the bounds and works with the downstream tools", {
+test_that("bounded model keeps every draw within the bounds and works with the downstream tools", {
   fc <- suppressWarnings(ei_hmc(d, cc, rc, "total",
-    model = "counts", samples = 300, burnin = 300,
+    model = "bounded", samples = 300, burnin = 300,
     n_chains = 2, thin = 5, seed = 12
   ))
-  expect_equal(fc$type, "RxC (Dirichlet, counts)")
+  expect_equal(fc$type, "RxC (Dirichlet, bounded)")
+  expect_equal(fc$model, "bounded")
   expect_equal(fc$inputs$thin, 5)
   expect_named(fc$inputs$priors, c("phi_conc", "kappa_shape", "kappa_rate"))
   sums <- tapply(fc$estimates$mean, fc$estimates$race, sum)
@@ -226,12 +227,19 @@ test_that("counts model keeps every draw within the bounds and works with the do
   r0 <- runif(1)
   set.seed(5)
   fc2 <- suppressWarnings(ei_hmc(d, cc, rc, "total",
-    model = "counts", samples = 300, burnin = 300,
+    model = "bounded", samples = 300, burnin = 300,
     n_chains = 2, thin = 5, seed = 12, precinct = FALSE
   ))
   expect_identical(runif(1), r0)
   expect_equal(fc2$estimates, fc$estimates)
   expect_null(fc2$precinct_samples)
+  # "counts", the name in eiHMC 0.3.0, is an alias for "bounded"
+  fc3 <- suppressWarnings(ei_hmc(d, cc, rc, "total",
+    model = "counts", samples = 300, burnin = 300,
+    n_chains = 2, thin = 5, seed = 12, precinct = FALSE
+  ))
+  expect_equal(fc3$model, "bounded")
+  expect_equal(fc3$estimates, fc2$estimates)
 })
 
 test_that("samples counts kept draws per chain for every model", {

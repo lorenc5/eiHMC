@@ -17,7 +17,7 @@
 #' Main functions:
 #' * [ei_hmc()]: fit the model (`model = "dirichlet"`, the default, a
 #'   multinomial-Dirichlet model with a uniform prior on average support; or
-#'   `model = "counts"`, the same model with exact precinct Dirichlets and imputed vote
+#'   `model = "bounded"`, the same model with exact precinct Dirichlets and imputed vote
 #'   counts, so every draw satisfies the deterministic bounds). Returns an
 #'   `eiCompare`-style object.
 #' * [ei_hmc_diag()]: convergence diagnostics (R-hat, effective sample size,

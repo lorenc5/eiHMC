@@ -1,3 +1,10 @@
+# eiHMC 0.3.1
+
+* `model = "counts"` in `ei_hmc()` is renamed `model = "bounded"`, after what it
+  provides: every draw satisfies the deterministic bounds. `model = "counts"` still
+  works as an alias and gives identical results. Fits of the bounded model now have
+  `model = "bounded"` and `type = "RxC (Dirichlet, bounded)"`.
+
 # eiHMC 0.3.0
 
 * New `model = "counts"` in `ei_hmc()`: the multinomial-Dirichlet hierarchy with the

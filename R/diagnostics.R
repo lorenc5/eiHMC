@@ -94,7 +94,7 @@ ei_hmc_diag <- function(object, rhat_max = 1.01, ess_per_chain = 100, ebfmi_min 
   }
   advice <- character()
   if (!checks$pass[1] || !checks$pass[2] || !checks$pass[3]) {
-    advice <- c(advice, if (identical(object$model, "counts")) {
+    advice <- c(advice, if (identical(object$model, "bounded")) {
       "Chains have not mixed well: rerun with a larger thin (e.g., thin = 100) or more draws."
     } else {
       "Chains have not mixed well: rerun with more draws (e.g., samples = 2000, burnin = 2000)."

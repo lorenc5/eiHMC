@@ -1,4 +1,4 @@
-#' Fit the counts model (bounds enforced) by Gibbs and slice sampling
+#' Fit the bounded model (model = "bounded") by Gibbs and slice sampling
 #'
 #' Runs `n_chains` chains of the C++ sampler in `src/counts_gibbs.cpp`. Each chain keeps
 #' `samples` draws, taken every `thin` iterations after `burnin * thin` warmup iterations.
@@ -38,7 +38,7 @@ fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, 
     lapply(seq_len(n_chains), run_chain)
   }
   bad <- vapply(ch, function(x) inherits(x, "try-error") || is.null(x), logical(1))
-  if (any(bad)) stop("A chain of the counts sampler failed: ", as.character(ch[[which(bad)[1]]]), call. = FALSE)
+  if (any(bad)) stop("A chain of the bounded model's sampler failed: ", as.character(ch[[which(bad)[1]]]), call. = FALSE)
   S <- nrow(ch[[1]]$beta)
   bn <- paste0("beta[", rep(seq_len(K), each = C), ",", rep(seq_len(C), K), "]")
   pn <- paste0("phi[", rep(seq_len(K), each = C), ",", rep(seq_len(C), K), "]")
@@ -80,7 +80,7 @@ abind_draws <- function(...) {
   out
 }
 
-#' Convergence summaries for the counts sampler, in the format of stan_diagnostics()
+#' Convergence summaries for the bounded model's sampler, in the format of stan_diagnostics()
 #' @noRd
 counts_diagnostics <- function(arr, secs = NA_real_) {
   m <- function(f) apply(arr, 3, f)

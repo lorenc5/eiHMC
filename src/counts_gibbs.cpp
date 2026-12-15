@@ -1,4 +1,4 @@
-// Bounds-enforcing R x C sampler for ei_hmc(model = "counts").
+// Bounds-enforcing R x C sampler for ei_hmc(model = "bounded").
 // Model: phi_k ~ Dirichlet(phi_conc), kappa_k ~ Gamma(kshape, krate),
 //        theta_jk ~ Dirichlet(kappa_k phi_k), N_jk. ~ Multinomial(n_jk, theta_jk),
 // observed: each precinct's group totals n_jk and candidate totals y_jc.
