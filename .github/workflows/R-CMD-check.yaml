@@ -18,6 +18,18 @@ jobs:
       MAKEFLAGS: -j4
     steps:
       - uses: actions/checkout@v4
+      # The runner image ships with Microsoft's apt repository, which sometimes returns 403 and makes
+      # `apt-get update` fail before any dependency installs. The package does not use it.
+      - name: Remove the Microsoft apt source
+        run: |
+          files=$(sudo grep -rlsF packages.microsoft.com /etc/apt/sources.list.d || true)
+          if [ -n "$files" ]; then
+            echo "Removing: $files"
+            echo "$files" | xargs -d '\n' sudo rm -f
+          else
+            echo "No Microsoft apt source found."
+          fi
+        shell: bash
       - uses: r-lib/actions/setup-pandoc@v2
       - uses: r-lib/actions/setup-r@v2
         with:
