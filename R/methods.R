@@ -2,7 +2,8 @@
 #'
 #' `print()` shows the district estimates and a one-line convergence report.
 #' `summary()` adds each group's preferred candidate, the between-group gaps from
-#' [rpv_gap()], and the convergence checks from [ei_hmc_diag()].
+#' [rpv_gap()], and the convergence checks from [ei_hmc_diag()]. For a fit with a covariate,
+#' both also show the slopes (`x$covariate$slopes`).
 #'
 #' @param x,object An `eiHMC` object from [ei_hmc()].
 #' @param digits Digits to print.
@@ -23,6 +24,7 @@ print.eiHMC <- function(x, digits = 3, ...) {
     sep = ""
   )
   print(x$estimates, digits = digits, row.names = FALSE)
+  if (!is.null(x$covariate)) print_slopes(x, digits)
   d <- x$diagnostics
   cat(sprintf(
     "\nConvergence: max R-hat %.3f, min bulk ESS %.0f, %d divergent transitions (%.1f s)\n",
@@ -36,6 +38,7 @@ print.eiHMC <- function(x, digits = 3, ...) {
 summary.eiHMC <- function(object, digits = 3, ...) {
   cat(object$type, " summary", if (nzchar(object$name)) paste0(" (", object$name, ")"), "\n\n", sep = "")
   print(object$estimates, digits = digits, row.names = FALSE)
+  if (!is.null(object$covariate)) print_slopes(object, digits)
   g <- rpv_gap(object, ci_size = object$ci_size)
   cat("\nGroup gaps (group minus ", g$reference[1], "):\n", sep = "")
   print(g, digits = digits, row.names = FALSE)

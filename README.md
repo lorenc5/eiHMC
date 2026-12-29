@@ -26,6 +26,10 @@ for precinct-level support; `model = "bounded"` fits the same hierarchy with exa
 Dirichlets by imputing each precinct's group-by-candidate vote counts, so every draw satisfies
 the deterministic bounds.
 
+Both models accept one precinct-level covariate, `ei_hmc(..., covariate = ~ x)`, as
+`eiPack::ei.MD.bayes()` does. Compare the fit with and without it; see `?ei_hmc` for how the
+covariate enters and for its limits when it is correlated with a group's share of the precinct.
+
 ## Installation
 
 ```r

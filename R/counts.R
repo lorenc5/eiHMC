@@ -3,11 +3,12 @@
 #' Runs `n_chains` chains of the C++ sampler in `src/counts_gibbs.cpp`. Each chain keeps
 #' `samples` draws, taken every `thin` iterations after `burnin * thin` warmup iterations.
 #' The global random number state is left unchanged.
+#' With a scaled covariate `x` (precincts x groups) it runs the covariate version of the sampler.
 #' @return A list with `beta` (draws x K x C, chains stacked), `b` (draws x J x K x C or
-#'   `NULL`) and `arr` (kept iterations x chains x parameters, for diagnostics).
+#'   `NULL`), `delta` (slopes, draws x K x (C - 1), or `NULL`) and `arr` (kept iterations x chains x parameters, for diagnostics).
 #' @noRd
 fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, thin,
-                       n_chains, seed, cores, precinct) {
+                       n_chains, seed, cores, precinct, x = NULL, delta_sd = NULL) {
   N <- inp$N
   Y <- inp$y
   storage.mode(N) <- "integer"
@@ -27,6 +28,13 @@ fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, 
     kap <- stats::rgamma(K, kappa_shape, kappa_rate)
     phi <- matrix(stats::rgamma(K * C, 1), K)
     phi <- phi / rowSums(phi)
+    if (!is.null(x)) {
+      return(counts_gibbs_cov_cpp(
+        N, Y, x, as.integer((burnin + samples) * thin), as.integer(burnin * thin), as.integer(thin),
+        phi_conc, kappa_shape, kappa_rate, delta_sd, as.numeric(t(log(kap * phi))),
+        stats::rnorm(K * (C - 1), 0, delta_sd / 2), precinct
+      ))
+    }
     counts_gibbs_cpp(
       N, Y, as.integer((burnin + samples) * thin), as.integer(burnin * thin), as.integer(thin),
       phi_conc, kappa_shape, kappa_rate, as.numeric(t(log(kap * phi))), precinct
@@ -43,17 +51,18 @@ fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, 
   bn <- paste0("beta[", rep(seq_len(K), each = C), ",", rep(seq_len(C), K), "]")
   pn <- paste0("phi[", rep(seq_len(K), each = C), ",", rep(seq_len(C), K), "]")
   kn <- paste0("kappa[", seq_len(K), "]")
-  arr <- array(NA_real_, c(S, n_chains, length(bn) + length(pn) + K),
+  dn <- if (!is.null(x)) paste0("delta[", rep(seq_len(K), each = C - 1), ",", rep(seq_len(C - 1), K), "]")
+  arr <- array(NA_real_, c(S, n_chains, length(bn) + length(pn) + K + length(dn)),
     dimnames = list(
       iterations = NULL, chains = paste0("chain:", seq_len(n_chains)),
-      parameters = c(bn, pn, kn)
+      parameters = c(bn, pn, kn, dn)
     )
   )
   for (i in seq_len(n_chains)) {
     a <- exp(ch[[i]]$lalpha)
     kap <- vapply(seq_len(K), function(k) rowSums(a[, (k - 1) * C + seq_len(C), drop = FALSE]), numeric(S))
     kap <- matrix(kap, nrow = S)
-    arr[, i, ] <- cbind(ch[[i]]$beta, a / kap[, rep(seq_len(K), each = C)], kap)
+    arr[, i, ] <- cbind(ch[[i]]$beta, a / kap[, rep(seq_len(K), each = C)], kap, ch[[i]]$delta)
   }
   bmat <- do.call(rbind, lapply(ch, `[[`, "beta"))
   beta <- array(NA_real_, c(nrow(bmat), K, C))
@@ -62,7 +71,13 @@ fit_counts <- function(inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, 
   if (precinct) {
     b <- do.call(abind_draws, lapply(ch, function(x) aperm(array(x$b, c(C, K, J, S)), c(4, 3, 2, 1))))
   }
-  list(beta = beta, b = b, arr = arr)
+  delta <- NULL
+  if (!is.null(x)) {
+    dmat <- do.call(rbind, lapply(ch, `[[`, "delta"))
+    delta <- array(NA_real_, c(nrow(dmat), K, C - 1))
+    for (k in seq_len(K)) delta[, k, ] <- dmat[, (k - 1) * (C - 1) + seq_len(C - 1)]
+  }
+  list(beta = beta, b = b, arr = arr, delta = delta)
 }
 
 #' Stack draws x J x K x C arrays along the draw dimension

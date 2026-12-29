@@ -34,6 +34,8 @@ ei_hmc(
   verbose = FALSE,
   par_compute = TRUE,
   n_cores = NULL,
+  covariate = NULL,
+  delta_sd = 1,
   ...
 )
 }
@@ -128,12 +130,22 @@ per-parameter diagnostics).}
 \item{n_cores}{Cores for parallel chains (default \code{min(n_chains, detectCores() - 1)},
 and at most 2 during \verb{R CMD check}).}
 
+\item{covariate}{Optional precinct-level covariate: a one-sided formula with one term, such
+as \code{~ x} or \code{~ log(x)}, or the name of a column of \code{data}. It must be numeric, with no missing
+values. The default, \code{NULL}, fits the model without a covariate. Not available for
+\code{model = "logistic"}. See Details.}
+
+\item{delta_sd}{With \code{covariate}: prior standard deviation of each slope, on the log-odds
+scale per standard deviation of the covariate (default 1). Smaller values hold the slopes
+closer to zero.}
+
 \item{...}{Further arguments passed to \code{\link[rstan:stanmodel-method-sampling]{rstan::sampling()}}.}
 }
 \value{
 An object of class \code{c("eiHMC", "eiCompare")}: a list with
 \describe{
-\item{type}{\code{"RxC-HMC (Dirichlet)"}, \code{"RxC (Dirichlet, bounded)"} or \code{"RxC-HMC (logistic)"}.}
+\item{type}{\code{"RxC-HMC (Dirichlet)"}, \code{"RxC (Dirichlet, bounded)"} or \code{"RxC-HMC (logistic)"}; the
+first two end in \code{", covariate)"} for a fit with a covariate.}
 \item{estimates}{data.frame with \code{cand}, \code{race}, \code{mean}, \code{sd}, \code{ci_lower},
 \code{ci_upper} (the layout of \code{\link[eiCompare:ei_rxc]{eiCompare::ei_rxc()}}).}
 \item{district_samples}{data.frame of posterior draws of district support,
@@ -143,12 +155,20 @@ choices), or \code{NULL}.}
 \item{diagnostics}{one-row data.frame: maximum R-hat, minimum bulk and tail
 effective sample size, divergent transitions, tree-depth saturation, minimum
 E-BFMI, seconds; computed over district support, the group means \code{mu}, the
-precinct spreads \code{s} and the log density.}
+precinct spreads \code{s} and the log density (for the Dirichlet models, \code{phi}, \code{kappa} and any
+covariate slopes \code{delta} in place of \code{mu} and \code{s}).}
 \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 \item{inputs}{the processed counts (\code{N}, \code{y}), column names and settings.}
 \item{stat_objects}{the \code{stanfit} object, or for \code{model = "bounded"} an array of draws
 (iterations x chains x parameters) of \code{beta}, \code{phi} and \code{kappa} (if \code{ret_mcmc = TRUE}).}
 \item{name, model, ci_size}{label, model and interval width.}
+\item{covariate}{only for a fit with a covariate, a list: \code{slopes}, a data.frame with
+\code{cand}, \code{race}, \code{reference} (the reference choice), \code{mean}, \code{sd}, \code{ci_lower}, \code{ci_upper} and
+\code{prob_positive}; \code{slope_samples}, the posterior draws of the slopes (columns named
+\code{cand_race}, rows matching \code{district_samples}); \code{name} and \code{values} of the covariate; \code{center}
+(each group's voter-weighted mean) and \code{scale} (the standard deviation), with which
+\code{slopes$mean / scale} is the slope per unit of the covariate; and \code{share_cor}, the
+correlation of the covariate with each group's share of the precinct.}
 }
 }
 \description{
@@ -218,6 +238,38 @@ and reports R-hat and effective sample sizes in the same form as the Dirichlet m
 divergences, tree depth and E-BFMI do not apply. \code{alpha_floor}, \code{adapt_delta},
 \code{max_treedepth} and \code{...} are ignored.
 
+\strong{Covariate} (\code{covariate = ~ x}, for \code{model = "dirichlet"} and \code{"bounded"}). By default each
+group's average support \eqn{\phi_k} is the same in every precinct. With a covariate it shifts
+with \eqn{x_j} on the log-odds scale, as in Rosen et al. (2001) and
+\code{eiPack::ei.MD.bayes(covariate = )}:
+\deqn{\phi_{jkc} \propto \phi_{kc} \exp(\delta_{kc} \tilde{x}_{jk}), \quad \delta_{kC} = 0,}
+and \eqn{\phi_{jk}} replaces \eqn{\phi_k} in the precinct distribution above. The last choice
+(the last of \code{cand_cols}, or \code{other_choice} when it is added) is the reference, so
+\eqn{\delta_{kc}} is the change in log(support for \eqn{c} / support for the reference) for a
+one standard deviation increase in the covariate. \eqn{\tilde{x}_{jk}} is the covariate minus
+group \eqn{k}'s voter-weighted mean, divided by the standard deviation across precincts, so
+\eqn{\phi_k} is the group's support in a precinct at its own average value of the covariate and
+keeps the prior set by \code{phi_conc}. Each slope has a \eqn{N(0, \texttt{delta\_sd}^2)} prior, set
+up so that it does not depend on which choice is the reference. With every slope at zero the
+model is the one without a covariate.
+
+This differs from \code{eiPack} in three ways. \code{eiPack} uses the covariate in its original units;
+its default priors on the intercepts and slopes are flat (improper); and its precinct
+concentration, \eqn{d_k (1 + \sum_c \exp(\gamma_{kc} + \delta_{kc} x_j))}, changes with the
+covariate, whereas \eqn{\kappa_k} does not.
+
+Fit the model with and without the covariate and compare. Aggregate data carry little
+information that separates a covariate's effect from the group differences when the covariate
+is closely related to a group's share of the precinct. In simulations with two groups and 40
+precincts, a covariate that shifted support and was unrelated to the groups' shares lowered the
+error of the district estimates, and one with no effect changed it little. When its correlation
+with the minority share was about 0.85, the estimates were less accurate with the covariate than
+without it, and at 0.95 and above intervals were wider and some chains did not converge. The
+exception was support that shifted in the same direction for both groups as the minority share
+rose: the fit without the covariate was then off by about 20 points for the minority group, and
+the covariate removed less than half of that. \code{ei_hmc()} warns when the correlation between the covariate and a group's share is
+0.8 or more in absolute value.
+
 \code{model = "logistic"} is kept so that code written for earlier versions still runs. It
 fits a logistic-normal model, with the same approximate likelihood as the Dirichlet
 model, whose prior pools the groups' support toward a common mean (see \code{prior_mu_sd},
@@ -230,6 +282,16 @@ fit <- ei_hmc(toy_rxc$data, c("cand_a", "cand_b"), c("minority", "white"), "tota
 )
 fit
 toy_rxc$truth
+
+# with a precinct-level covariate (here simulated, unrelated to the vote)
+set.seed(1)
+d <- transform(toy_rxc$data, income = rnorm(nrow(toy_rxc$data), 50, 10))
+fit_x <- ei_hmc(d, c("cand_a", "cand_b"), c("minority", "white"), "total",
+  covariate = ~income, model = "bounded", samples = 300, burnin = 300, thin = 10,
+  n_chains = 2, seed = 1
+)
+fit_x$covariate$slopes
+ei_compare_table(list(`No covariate` = fit, Covariate = fit_x))
 
 \donttest{
 # East Ramapo 2017, Seat 2 (Goodwin vs. Grossman): 10 precincts, three groups (Black, other, white)

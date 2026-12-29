@@ -30,6 +30,8 @@ default grid depends on the model. For \code{model = "dirichlet"} it varies the 
 on average support (\code{phi_conc}), the precinct concentration (\code{kappa_rate}) and the
 floor (\code{alpha_floor}); for \code{model = "bounded"}, \code{phi_conc} and \code{kappa_rate}; otherwise it varies the pooling between groups (\code{tau_sd}),
 the precinct spread (\code{s_sd}) and the scale of the common anchor (\code{prior_mu_sd}).
+For a fit with a covariate the refits use the same covariate, and the default grid
+also varies the slope prior (\code{delta_sd}).
 }
 \examples{
 \donttest{

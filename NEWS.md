@@ -1,3 +1,16 @@
+# eiHMC 0.4.0
+
+* New `covariate` argument in `ei_hmc()`, for `model = "dirichlet"` and
+  `model = "bounded"`: one precinct-level covariate, given as a formula (`~ x`, as in
+  `eiPack::ei.MD.bayes()`) or a column name. Each group's average support then shifts with
+  the covariate on the log-odds scale. `delta_sd` sets the prior on the slopes. The slopes
+  are in the `covariate` element of the fit and are shown by `print()` and `summary()`.
+  `ei_hmc()` warns when the covariate is strongly correlated with a group's share of the
+  precinct, where its effect is hard to separate from differences between groups.
+* `prior_sensitivity()` refits a covariate fit with its covariate, and its default grid then
+  also varies `delta_sd`.
+* Fits without a covariate are unchanged.
+
 # eiHMC 0.3.1
 
 * `model = "counts"` in `ei_hmc()` is renamed `model = "bounded"`, after what it

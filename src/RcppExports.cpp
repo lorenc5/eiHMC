@@ -31,13 +31,39 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// counts_gibbs_cov_cpp
+List counts_gibbs_cov_cpp(IntegerMatrix Nrow, IntegerMatrix Ycol, NumericMatrix x, int iter, int warmup, int thin, double phi_conc, double kshape, double krate, double delta_sd, NumericVector la0, NumericVector delta0, bool precinct);
+RcppExport SEXP _eiHMC_counts_gibbs_cov_cpp(SEXP NrowSEXP, SEXP YcolSEXP, SEXP xSEXP, SEXP iterSEXP, SEXP warmupSEXP, SEXP thinSEXP, SEXP phi_concSEXP, SEXP kshapeSEXP, SEXP krateSEXP, SEXP delta_sdSEXP, SEXP la0SEXP, SEXP delta0SEXP, SEXP precinctSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerMatrix >::type Nrow(NrowSEXP);
+    Rcpp::traits::input_parameter< IntegerMatrix >::type Ycol(YcolSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type iter(iterSEXP);
+    Rcpp::traits::input_parameter< int >::type warmup(warmupSEXP);
+    Rcpp::traits::input_parameter< int >::type thin(thinSEXP);
+    Rcpp::traits::input_parameter< double >::type phi_conc(phi_concSEXP);
+    Rcpp::traits::input_parameter< double >::type kshape(kshapeSEXP);
+    Rcpp::traits::input_parameter< double >::type krate(krateSEXP);
+    Rcpp::traits::input_parameter< double >::type delta_sd(delta_sdSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type la0(la0SEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type delta0(delta0SEXP);
+    Rcpp::traits::input_parameter< bool >::type precinct(precinctSEXP);
+    rcpp_result_gen = Rcpp::wrap(counts_gibbs_cov_cpp(Nrow, Ycol, x, iter, warmup, thin, phi_conc, kshape, krate, delta_sd, la0, delta0, precinct));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_dir_mod();
+RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_dir_cov_mod();
 RcppExport SEXP _rcpp_module_boot_stan_fit4ei_hmc_rxc_mod();
 
 static const R_CallMethodDef CallEntries[] = {
     {"_eiHMC_counts_gibbs_cpp", (DL_FUNC) &_eiHMC_counts_gibbs_cpp, 10},
+    {"_eiHMC_counts_gibbs_cov_cpp", (DL_FUNC) &_eiHMC_counts_gibbs_cov_cpp, 13},
     {"_rcpp_module_boot_stan_fit4ei_hmc_dir_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_dir_mod, 0},
+    {"_rcpp_module_boot_stan_fit4ei_hmc_dir_cov_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_dir_cov_mod, 0},
     {"_rcpp_module_boot_stan_fit4ei_hmc_rxc_mod", (DL_FUNC) &_rcpp_module_boot_stan_fit4ei_hmc_rxc_mod, 0},
     {NULL, NULL, 0}
 };

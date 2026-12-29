@@ -65,6 +65,38 @@
 #' divergences, tree depth and E-BFMI do not apply. `alpha_floor`, `adapt_delta`,
 #' `max_treedepth` and `...` are ignored.
 #'
+#' **Covariate** (`covariate = ~ x`, for `model = "dirichlet"` and `"bounded"`). By default each
+#' group's average support \eqn{\phi_k} is the same in every precinct. With a covariate it shifts
+#' with \eqn{x_j} on the log-odds scale, as in Rosen et al. (2001) and
+#' `eiPack::ei.MD.bayes(covariate = )`:
+#' \deqn{\phi_{jkc} \propto \phi_{kc} \exp(\delta_{kc} \tilde{x}_{jk}), \quad \delta_{kC} = 0,}
+#' and \eqn{\phi_{jk}} replaces \eqn{\phi_k} in the precinct distribution above. The last choice
+#' (the last of `cand_cols`, or `other_choice` when it is added) is the reference, so
+#' \eqn{\delta_{kc}} is the change in log(support for \eqn{c} / support for the reference) for a
+#' one standard deviation increase in the covariate. \eqn{\tilde{x}_{jk}} is the covariate minus
+#' group \eqn{k}'s voter-weighted mean, divided by the standard deviation across precincts, so
+#' \eqn{\phi_k} is the group's support in a precinct at its own average value of the covariate and
+#' keeps the prior set by `phi_conc`. Each slope has a \eqn{N(0, \texttt{delta\_sd}^2)} prior, set
+#' up so that it does not depend on which choice is the reference. With every slope at zero the
+#' model is the one without a covariate.
+#'
+#' This differs from `eiPack` in three ways. `eiPack` uses the covariate in its original units;
+#' its default priors on the intercepts and slopes are flat (improper); and its precinct
+#' concentration, \eqn{d_k (1 + \sum_c \exp(\gamma_{kc} + \delta_{kc} x_j))}, changes with the
+#' covariate, whereas \eqn{\kappa_k} does not.
+#'
+#' Fit the model with and without the covariate and compare. Aggregate data carry little
+#' information that separates a covariate's effect from the group differences when the covariate
+#' is closely related to a group's share of the precinct. In simulations with two groups and 40
+#' precincts, a covariate that shifted support and was unrelated to the groups' shares lowered the
+#' error of the district estimates, and one with no effect changed it little. When its correlation
+#' with the minority share was about 0.85, the estimates were less accurate with the covariate than
+#' without it, and at 0.95 and above intervals were wider and some chains did not converge. The
+#' exception was support that shifted in the same direction for both groups as the minority share
+#' rose: the fit without the covariate was then off by about 20 points for the minority group, and
+#' the covariate removed less than half of that. `ei_hmc()` warns when the correlation between the covariate and a group's share is
+#' 0.8 or more in absolute value.
+#'
 #' `model = "logistic"` is kept so that code written for earlier versions still runs. It
 #' fits a logistic-normal model, with the same approximate likelihood as the Dirichlet
 #' model, whose prior pools the groups' support toward a common mean (see `prior_mu_sd`,
@@ -132,11 +164,19 @@
 #' @param par_compute Logical. Run chains in parallel (default `TRUE`).
 #' @param n_cores Cores for parallel chains (default `min(n_chains, detectCores() - 1)`,
 #'   and at most 2 during `R CMD check`).
+#' @param covariate Optional precinct-level covariate: a one-sided formula with one term, such
+#'   as `~ x` or `~ log(x)`, or the name of a column of `data`. It must be numeric, with no missing
+#'   values. The default, `NULL`, fits the model without a covariate. Not available for
+#'   `model = "logistic"`. See Details.
+#' @param delta_sd With `covariate`: prior standard deviation of each slope, on the log-odds
+#'   scale per standard deviation of the covariate (default 1). Smaller values hold the slopes
+#'   closer to zero.
 #' @param ... Further arguments passed to [rstan::sampling()].
 #'
 #' @return An object of class `c("eiHMC", "eiCompare")`: a list with
 #' \describe{
-#'   \item{type}{`"RxC-HMC (Dirichlet)"`, `"RxC (Dirichlet, bounded)"` or `"RxC-HMC (logistic)"`.}
+#'   \item{type}{`"RxC-HMC (Dirichlet)"`, `"RxC (Dirichlet, bounded)"` or `"RxC-HMC (logistic)"`; the
+#'     first two end in `", covariate)"` for a fit with a covariate.}
 #'   \item{estimates}{data.frame with `cand`, `race`, `mean`, `sd`, `ci_lower`,
 #'     `ci_upper` (the layout of [eiCompare::ei_rxc()]).}
 #'   \item{district_samples}{data.frame of posterior draws of district support,
@@ -146,12 +186,20 @@
 #'   \item{diagnostics}{one-row data.frame: maximum R-hat, minimum bulk and tail
 #'     effective sample size, divergent transitions, tree-depth saturation, minimum
 #'     E-BFMI, seconds; computed over district support, the group means `mu`, the
-#'     precinct spreads `s` and the log density.}
+#'     precinct spreads `s` and the log density (for the Dirichlet models, `phi`, `kappa` and any
+#'     covariate slopes `delta` in place of `mu` and `s`).}
 #'   \item{stan_warnings}{warnings issued by Stan during sampling, if any.}
 #'   \item{inputs}{the processed counts (`N`, `y`), column names and settings.}
 #'   \item{stat_objects}{the `stanfit` object, or for `model = "bounded"` an array of draws
 #'     (iterations x chains x parameters) of `beta`, `phi` and `kappa` (if `ret_mcmc = TRUE`).}
 #'   \item{name, model, ci_size}{label, model and interval width.}
+#'   \item{covariate}{only for a fit with a covariate, a list: `slopes`, a data.frame with
+#'     `cand`, `race`, `reference` (the reference choice), `mean`, `sd`, `ci_lower`, `ci_upper` and
+#'     `prob_positive`; `slope_samples`, the posterior draws of the slopes (columns named
+#'     `cand_race`, rows matching `district_samples`); `name` and `values` of the covariate; `center`
+#'     (each group's voter-weighted mean) and `scale` (the standard deviation), with which
+#'     `slopes$mean / scale` is the slope per unit of the covariate; and `share_cor`, the
+#'     correlation of the covariate with each group's share of the precinct.}
 #' }
 #'
 #' @seealso [ei_hmc_diag()], [precinct_estimates()], [rpv_gap()], [plot_estimates()],
@@ -163,6 +211,16 @@
 #' )
 #' fit
 #' toy_rxc$truth
+#'
+#' # with a precinct-level covariate (here simulated, unrelated to the vote)
+#' set.seed(1)
+#' d <- transform(toy_rxc$data, income = rnorm(nrow(toy_rxc$data), 50, 10))
+#' fit_x <- ei_hmc(d, c("cand_a", "cand_b"), c("minority", "white"), "total",
+#'   covariate = ~income, model = "bounded", samples = 300, burnin = 300, thin = 10,
+#'   n_chains = 2, seed = 1
+#' )
+#' fit_x$covariate$slopes
+#' ei_compare_table(list(`No covariate` = fit, Covariate = fit_x))
 #'
 #' \donttest{
 #' # East Ramapo 2017, Seat 2 (Goodwin vs. Grossman): 10 precincts, three groups (Black, other, white)
@@ -207,6 +265,8 @@ ei_hmc <- function(data,
                    verbose = FALSE,
                    par_compute = TRUE,
                    n_cores = NULL,
+                   covariate = NULL,
+                   delta_sd = 1,
                    ...) {
   model <- match.arg(model)
   if (model == "counts") model <- "bounded" # its name in eiHMC 0.3.0
@@ -215,6 +275,12 @@ ei_hmc <- function(data,
     model <- "logistic"
   }
   check_hmc_args(data, cand_cols, race_cols, totals_col, ci_size, rescale = rescale)
+  if (!is.null(covariate)) {
+    if (model == "logistic") stop("`covariate` is not available for model = \"logistic\"; use \"dirichlet\" or \"bounded\".", call. = FALSE)
+    if (!is.numeric(delta_sd) || length(delta_sd) != 1 || !is.finite(delta_sd) || delta_sd <= 0) {
+      stop("`delta_sd` must be a positive number.", call. = FALSE)
+    }
+  }
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1)
   cores <- if (par_compute) {
     if (is.null(n_cores)) default_cores(n_chains) else n_cores
@@ -222,6 +288,7 @@ ei_hmc <- function(data,
     1
   }
   inp <- prepare_counts(data, cand_cols, race_cols, totals_col)
+  cov <- if (!is.null(covariate)) prepare_covariate(covariate, data, inp$N)
   K <- length(race_cols)
   C <- ncol(inp$y)
   sdata <- list(
@@ -235,8 +302,9 @@ ei_hmc <- function(data,
       J = nrow(inp$y), K = K, C = C, N = inp$N, y = inp$y, phi_conc = phi_conc,
       kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor
     )
+    if (!is.null(cov)) sdata <- c(sdata, list(x = cov$x, delta_sd = delta_sd))
   }
-  hyper <- if (model == "logistic") c("mu", "s") else c("phi", "kappa")
+  hyper <- if (model == "logistic") c("mu", "s") else c("phi", "kappa", if (!is.null(cov)) "delta")
   pars <- c("beta", if (precinct) "b", hyper)
   # convergence is judged on the hyperparameters and log density as well as district support
   diag_pars <- c("beta", hyper, "lp__")
@@ -251,7 +319,7 @@ ei_hmc <- function(data,
   if (model == "bounded") {
     cf <- fit_counts(
       inp, phi_conc, kappa_shape, kappa_rate, samples, burnin, thin,
-      n_chains, seed, cores, precinct
+      n_chains, seed, cores, precinct, cov$x, delta_sd
     )
     secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
     fit <- cf$arr
@@ -259,7 +327,7 @@ ei_hmc <- function(data,
     diagnostics <- counts_diagnostics(cf$arr, secs)
   } else {
     fit <- withCallingHandlers(rstan::sampling(
-      if (model == "logistic") stanmodels$ei_hmc_rxc else stanmodels$ei_hmc_dir,
+      if (model == "logistic") stanmodels$ei_hmc_rxc else if (!is.null(cov)) stanmodels$ei_hmc_dir_cov else stanmodels$ei_hmc_dir,
       data = sdata, pars = pars, chains = n_chains, iter = burnin + samples * thin,
       warmup = burnin, seed = seed, cores = cores, refresh = 0,
       control = list(adapt_delta = adapt_delta, max_treedepth = max_treedepth),
@@ -301,9 +369,12 @@ ei_hmc <- function(data,
     inputs = c(inp, list(
       cand_cols = cand_cols, race_cols = race_cols, totals_col = totals_col,
       priors = if (model == "dirichlet") {
-        c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor)
+        c(
+          phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate, alpha_floor = alpha_floor,
+          if (!is.null(cov)) c(delta_sd = delta_sd)
+        )
       } else if (model == "bounded") {
-        c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate)
+        c(phi_conc = phi_conc, kappa_shape = kappa_shape, kappa_rate = kappa_rate, if (!is.null(cov)) c(delta_sd = delta_sd))
       } else {
         c(prior_mu_sd = prior_mu_sd, tau_sd = tau_sd, s_sd = s_sd)
       },
@@ -315,6 +386,20 @@ ei_hmc <- function(data,
     model = model,
     ci_size = ci_size
   )
+  if (!is.null(cov)) {
+    out$type <- sub(")", ", covariate)", out$type, fixed = TRUE)
+    dd <- if (model == "bounded") cf$delta else rstan::extract(fit, pars = "delta")$delta # draws x K x (C - 1)
+    out$covariate <- summarize_covariate(cov, dd, race_cols, choices, ci_size, inp$shares)
+    out$inputs$covariate <- covariate
+    high <- which(abs(out$covariate$share_cor) >= 0.8)
+    if (length(high)) {
+      warning("The covariate `", cov$name, "` is strongly correlated with the precinct share of ",
+        paste0(race_cols[high], " (r = ", sprintf("%.2f", out$covariate$share_cor[high]), ")", collapse = ", "),
+        ". Its effect is hard to separate from differences between groups: compare with the fit without it.",
+        call. = FALSE
+      )
+    }
+  }
   class(out) <- if (eiCompare_class) c("eiHMC", "eiCompare") else "eiHMC"
   d <- out$diagnostics
   dg <- ei_hmc_diag(out)

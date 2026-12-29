@@ -62,6 +62,8 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' on average support (`phi_conc`), the precinct concentration (`kappa_rate`) and the
 #' floor (`alpha_floor`); for `model = "bounded"`, `phi_conc` and `kappa_rate`; otherwise it varies the pooling between groups (`tau_sd`),
 #' the precinct spread (`s_sd`) and the scale of the common anchor (`prior_mu_sd`).
+#' For a fit with a covariate the refits use the same covariate, and the default grid
+#' also varies the slope prior (`delta_sd`).
 #'
 #' @param object A fit from [ei_hmc()] (its data and settings are reused).
 #' @param data The data used to fit `object`.
@@ -84,7 +86,8 @@ stdize_shares <- function(data, cand_cols, race_cols, totals_col = "total", tota
 #' @export
 prior_sensitivity <- function(object, data, grid = NULL, ...) {
   if (!inherits(object, "eiHMC")) stop("`object` must come from ei_hmc().", call. = FALSE)
-  if (is.null(grid)) {
+  default_grid <- is.null(grid)
+  if (default_grid) {
     grid <- if (object$model == "dirichlet") {
       C <- ncol(object$inputs$y)
       data.frame(
@@ -108,6 +111,10 @@ prior_sensitivity <- function(object, data, grid = NULL, ...) {
       )
     }
   }
+  if (default_grid && !is.null(object$covariate)) {
+    grid$delta_sd <- 1
+    grid <- rbind(grid, transform(grid[1, ], delta_sd = 0.5), transform(grid[1, ], delta_sd = 2))
+  }
   base <- object$inputs$priors
   args <- list(...)
   if (identical(object$model, "bounded") && is.null(args$thin)) args$thin <- object$inputs$thin
@@ -116,7 +123,8 @@ prior_sensitivity <- function(object, data, grid = NULL, ...) {
     for (nm in names(grid)) pr[[nm]] <- grid[[nm]][i]
     f <- do.call(ei_hmc, c(list(
       data = data, cand_cols = object$inputs$cand_cols, race_cols = object$inputs$race_cols,
-      totals_col = object$inputs$totals_col, model = object$model, precinct = FALSE, ret_mcmc = FALSE
+      totals_col = object$inputs$totals_col, model = object$model, precinct = FALSE, ret_mcmc = FALSE,
+      covariate = object$inputs$covariate
     ), pr, args))
     e <- f$estimates[, c("cand", "race", "mean", "ci_lower", "ci_upper")]
     cbind(e, as.data.frame(pr), max_rhat = f$diagnostics$max_rhat)

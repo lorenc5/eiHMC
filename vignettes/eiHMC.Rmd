@@ -251,6 +251,40 @@ bounded_fit <- ei_hmc(seat2, c("goodwin", "grossman"), c("black", "other", "whit
 ei_compare_table(list(Dirichlet = fit, Bounded = bounded_fit))
 ```
 
+## Adding a precinct-level covariate
+
+Both models assume that a group's average support does not depend on the precinct. The
+`covariate` argument lets it shift with one precinct-level variable, as in
+`eiPack::ei.MD.bayes(covariate = )`. Here support is simulated to vary with `income`,
+rising for the minority group and falling for white voters:
+
+```{r}
+set.seed(8)
+n <- 40
+income <- rnorm(n, 60, 15)
+z <- (income - mean(income)) / sd(income)
+total <- round(runif(n, 400, 1000))
+n_min <- round(total * runif(n, 0.05, 0.7))
+votes_a <- rbinom(n, n_min, plogis(1 + 0.8 * z)) +
+  rbinom(n, total - n_min, plogis(-0.8 - 0.5 * z))
+cov_data <- data.frame(
+  cand_a = votes_a / total, cand_b = 1 - votes_a / total,
+  minority = n_min / total, white = 1 - n_min / total, total, income
+)
+no_cov <- ei_hmc(cov_data, c("cand_a", "cand_b"), c("minority", "white"), "total", seed = 8)
+with_cov <- ei_hmc(cov_data, c("cand_a", "cand_b"), c("minority", "white"), "total",
+  covariate = ~income, seed = 8
+)
+with_cov$covariate$slopes
+ei_compare_table(list(`No covariate` = no_cov, Covariate = with_cov))
+```
+
+Each slope is the change in log(support for the candidate / support for the last candidate)
+per standard deviation of the covariate. Fit the model both ways and compare. When the
+covariate is closely related to a group's share of the precinct, its effect is hard to
+separate from differences between groups: `ei_hmc()` warns, intervals can widen, chains can mix
+slowly, and district estimates can be less accurate than without the covariate.
+
 ## Simulation
 
 `sim_rxc()` generates elections with known group support for checking a method in a

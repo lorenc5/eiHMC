@@ -254,3 +254,95 @@ test_that("samples counts kept draws per chain for every model", {
   expect_error(ei_hmc(d, cc, rc, "total", thin = 0), "positive integer")
   expect_error(ei_hmc(d, cc, rc, "total", thin = 1.5), "positive integer")
 })
+
+# support that varies with x: group slopes 1 and -1 per standard deviation, reference cand_b
+sim_cov <- function(slope, seed = 21, J = 40) {
+  set.seed(seed)
+  x <- rnorm(J)
+  z <- (x - mean(x)) / sd(x)
+  tot <- round(runif(J, 400, 900))
+  m <- round(tot * runif(J, 0.05, 0.95))
+  pm <- plogis(1 + slope[1] * z)
+  pw <- plogis(-1 + slope[2] * z)
+  va <- rbinom(J, m, pm) + rbinom(J, tot - m, pw)
+  data.frame(cand_a = va / tot, cand_b = 1 - va / tot, minority = m / tot, white = 1 - m / tot, total = tot, x = 100 + 20 * x)
+}
+
+test_that("covariate fits recover the slopes and work with the downstream tools", {
+  dc <- sim_cov(c(1, -1))
+  for (m in c("dirichlet", "bounded")) {
+    f <- suppressWarnings(ei_hmc(dc, cc, rc, "total",
+      model = m, covariate = ~x, samples = 300, burnin = 300,
+      n_chains = 2, thin = if (m == "bounded") 5 else 1, seed = 22
+    ))
+    expect_match(f$type, "covariate")
+    sl <- f$covariate$slopes
+    expect_named(sl, c("cand", "race", "reference", "mean", "sd", "ci_lower", "ci_upper", "prob_positive"))
+    expect_equal(sl$reference, c("cand_b", "cand_b"))
+    expect_gt(sl$ci_lower[sl$race == "minority"], 0)
+    expect_lt(sl$ci_upper[sl$race == "white"], 0)
+    expect_named(f$covariate$slope_samples, c("cand_a_minority", "cand_a_white"))
+    expect_equal(nrow(f$covariate$slope_samples), nrow(f$district_samples))
+    expect_equal(f$covariate$scale, sd(dc$x))
+    expect_equal(f$inputs$priors[["delta_sd"]], 1)
+    sums <- tapply(f$estimates$mean, f$estimates$race, sum)
+    expect_true(all(abs(sums - 1) < 1e-6))
+    expect_equal(nrow(precinct_estimates(f, cand = "cand_a")), nrow(dc) * 2)
+    expect_s3_class(ei_hmc_diag(f), "ei_hmc_diag")
+    expect_type(rpv_gap(f)$polarized, "logical")
+    expect_s3_class(plot_trace(f, cand = "cand_a"), "ggplot")
+    expect_output(print(f), "Covariate: x")
+    expect_output(summary(f), "Slopes")
+    expect_true("Estimate" %in% names(hmc_rpvDF(f)))
+  }
+  # a column name gives the same fit as the formula; the unit of the covariate does not matter
+  f2 <- suppressWarnings(ei_hmc(transform(dc, x = x / 1000), cc, rc, "total",
+    model = "bounded", covariate = "x",
+    samples = 300, burnin = 300, n_chains = 2, thin = 5, seed = 22, precinct = FALSE
+  ))
+  expect_equal(f2$estimates, f$estimates, tolerance = 1e-3)
+  ps <- suppressWarnings(prior_sensitivity(f, dc,
+    grid = data.frame(delta_sd = c(0.5, 2)), samples = 50,
+    burnin = 50, n_chains = 2, seed = 1
+  ))
+  expect_equal(unique(ps$delta_sd), c(0.5, 2))
+})
+
+test_that("a tight slope prior at zero gives the model without a covariate", {
+  dc <- sim_cov(c(0, 0), seed = 23)
+  a <- list(dc, cc, rc, "total", model = "bounded", samples = 1000, burnin = 200, n_chains = 2, thin = 10, seed = 24, precinct = FALSE)
+  f0 <- suppressWarnings(do.call(ei_hmc, a))
+  f1 <- suppressWarnings(do.call(ei_hmc, c(a, list(covariate = ~x, delta_sd = 1e-3))))
+  expect_lt(max(abs(f0$estimates$mean - f1$estimates$mean)), 0.01)
+  expect_null(f0$covariate)
+  expect_false("delta_sd" %in% names(f0$inputs$priors))
+})
+
+test_that("a covariate close to a group's share gives a warning", {
+  dc <- sim_cov(c(0, 0))
+  w <- capture_warnings(ei_hmc(dc, cc, rc, "total",
+    covariate = ~minority, model = "bounded",
+    samples = 50, burnin = 20, thin = 2, n_chains = 2, seed = 1, precinct = FALSE
+  ))
+  expect_true(any(grepl("strongly correlated", w)))
+})
+
+test_that("covariate input is checked", {
+  dc <- sim_cov(c(0, 0))
+  dc$g <- "a"
+  dc$const <- 3
+  dc$miss <- replace(dc$x, 2, NA)
+  fc <- function(cv, ...) ei_hmc(dc, cc, rc, "total", covariate = cv, ...)
+  expect_error(fc(~nope), "not found")
+  expect_error(fc("nope"), "not found")
+  expect_error(fc(~g), "numeric")
+  expect_error(fc(~miss), "missing or infinite")
+  expect_error(fc(~const), "does not vary")
+  expect_error(fc(~ x + minority), "one term")
+  expect_error(fc(~1), "one term")
+  expect_error(fc(c("x", "minority")), "one covariate")
+  expect_error(fc(cand_a ~ x), "one-sided")
+  expect_error(fc(3), "one-sided formula")
+  expect_error(fc(~x, model = "logistic"), "not available")
+  expect_error(fc(~x, delta_sd = 0), "delta_sd")
+})

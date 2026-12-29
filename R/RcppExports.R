@@ -5,3 +5,7 @@ counts_gibbs_cpp <- function(Nrow, Ycol, iter, warmup, thin, phi_conc, kshape, k
     .Call(`_eiHMC_counts_gibbs_cpp`, Nrow, Ycol, iter, warmup, thin, phi_conc, kshape, krate, la0, precinct)
 }
 
+counts_gibbs_cov_cpp <- function(Nrow, Ycol, x, iter, warmup, thin, phi_conc, kshape, krate, delta_sd, la0, delta0, precinct) {
+    .Call(`_eiHMC_counts_gibbs_cov_cpp`, Nrow, Ycol, x, iter, warmup, thin, phi_conc, kshape, krate, delta_sd, la0, delta0, precinct)
+}
+

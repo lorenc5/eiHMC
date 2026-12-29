@@ -22,7 +22,8 @@
 \description{
 \code{print()} shows the district estimates and a one-line convergence report.
 \code{summary()} adds each group's preferred candidate, the between-group gaps from
-\code{\link[=rpv_gap]{rpv_gap()}}, and the convergence checks from \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}.
+\code{\link[=rpv_gap]{rpv_gap()}}, and the convergence checks from \code{\link[=ei_hmc_diag]{ei_hmc_diag()}}. For a fit with a covariate,
+both also show the slopes (\code{x$covariate$slopes}).
 }
 \examples{
 data(toy_rxc)
