@@ -239,7 +239,7 @@ totals but does not force the implied group-by-candidate vote counts to add up t
 totals, so a draw can fall outside a precinct's deterministic bounds. `model = "bounded"`
 keeps the same priors, uses exact precinct Dirichlets, and imputes each precinct's
 group-by-candidate counts so that they match both the group totals and the candidate
-totals, as `eiPack` does. Every draw then lies within the bounds. The sampler is not
+totals. Every draw then lies within the bounds. The sampler is not
 Hamiltonian Monte Carlo: successive draws are correlated, so it keeps every `thin`-th
 draw (default 50), and `ei_hmc_diag()` reports R-hat and effective sample sizes as for
 the other models.

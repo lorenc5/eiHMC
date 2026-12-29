@@ -216,7 +216,7 @@ the approximation, sampled with non-centered standard normals, avoids it. The de
 \deqn{y_j \sim \mathrm{Multinomial}(n_j, \textstyle\sum_k w_{jk} b_{jk})}
 with \eqn{w_{jk}} group \eqn{k}'s share of precinct \eqn{j}'s voters. This
 multinomial is an approximation to the exact likelihood (a convolution of
-independent group-specific multinomials; Wakefield 2004): it has somewhat larger
+independent group-specific multinomials; Wakefield 2004), also used by \code{eiPack}: it has somewhat larger
 variance and does not impose the deterministic bounds as hard constraints. District
 support is the voter-weighted average of the precinct estimates.
 
@@ -226,8 +226,9 @@ support is the voter-weighted average of the precinct estimates.
 unobserved count of group \eqn{k}'s voters who chose candidate \eqn{c} in precinct \eqn{j},
 \eqn{N_{jkc}}, follows \eqn{N_{jk} \sim \mathrm{Multinomial}(n_{jk}, b_{jk})}, and each
 precinct's table of counts must add up to its observed group totals and candidate totals.
-The sampler imputes these tables, as \code{eiPack} and the Greiner-Quinn sampler do, so every
-draw lies within the deterministic bounds. With \eqn{b_{jk}} integrated out, it updates
+The sampler imputes these tables, as the Greiner-Quinn sampler does, so every draw lies
+within the deterministic bounds. (\code{eiPack} uses the multinomial likelihood above and does
+not impose the bounds.) With \eqn{b_{jk}} integrated out, it updates
 each precinct's table by exact Gibbs draws on every 2 x 2 sub-table (which keep both sets
 of totals) and the \eqn{\alpha_{kc} = \kappa_k \phi_{kc}} by slice sampling, including a
 joint move in \eqn{\kappa_k}. Precinct support is drawn from
